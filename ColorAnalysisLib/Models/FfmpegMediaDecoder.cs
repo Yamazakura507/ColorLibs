@@ -1,0 +1,165 @@
+using ColorAnalysisLib.Exceptions;
+using ColorAnalysisLib.Extensions;
+
+namespace ColorAnalysisLib.Models;
+
+/// <summary>
+/// Decodes media through an installed FFmpeg executable.
+/// </summary>
+public sealed class FfmpegMediaDecoder
+{
+    /// <summary>
+    /// Gets or sets an explicit FFmpeg executable path, taking precedence over PATH.
+    /// </summary>
+    public string? ExecutablePath { get; set; }
+    /// <summary>
+    /// Gets whether an FFmpeg executable can currently be resolved.
+    /// </summary>
+    public bool IsAvailable => ResolveExecutable() is not null;
+
+    /// <summary>
+    /// Finds FFmpeg from the explicit path, FFMPEG_PATH or the system PATH.
+    /// </summary>
+    public string? ResolveExecutable()
+    {
+        if (!string.IsNullOrWhiteSpace(ExecutablePath) && File.Exists(ExecutablePath)) return ExecutablePath;
+
+        string? configured = Environment.GetEnvironmentVariable("FFMPEG_PATH");
+
+        if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured)) return configured;
+
+        string path = Environment.GetEnvironmentVariable("PATH") ?? "";
+
+        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string candidate = Path.Combine(directory.Trim('"'), OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg");
+
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Extracts a bounded sequence of resized PNG frames from a video file.
+    /// </summary>
+    public async ValueTask<IReadOnlyList<byte[]>> ExtractVideoFramesAsync(
+        string inputPath, 
+        int maximumFrames = 12,
+        TimeSpan? interval = null, 
+        CancellationToken cancellationToken = default)
+    {
+        inputPath.EnsureInput();
+
+        string executable = RequireFfmpeg();
+        string temp = Path.Combine(Path.GetTempPath(), "IKP.ThemeLibs", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+
+        try
+        {
+            string pattern = Path.Combine(temp, "frame-%04d.png");
+            double seconds = Math.Clamp((interval ?? TimeSpan.FromSeconds(2)).TotalSeconds, 0.25, 30);
+
+            await executable.RunAsync(
+                [
+                    "-hide_banner", 
+                    "-loglevel", 
+                    "error", 
+                    "-i", 
+                    inputPath, 
+                    "-an",
+                    "-vf",
+                     $"fps=1/{seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)},scale=480:-2",
+                     "-frames:v", 
+                    Math.Clamp(maximumFrames, 1, 60).ToString(), "-y", pattern
+                ], cancellationToken);
+
+            List<byte[]> results = new ();
+
+            foreach (string file in Directory.GetFiles(temp, "frame-*.png").OrderBy(p => p))
+            {
+                results.Add(await File.ReadAllBytesAsync(file, cancellationToken));
+            }
+
+            if (results.Count == 0) throw new MediaDecoderException("FFmpeg не смог извлечь кадры из указанного видео.");
+
+            return results;
+        }
+        finally 
+        {
+            temp.TryDeleteDirectory(); 
+        }
+    }
+
+    /// <summary>
+    /// Decodes audio to mono 32-bit floating-point PCM samples.
+    /// </summary>
+    public async ValueTask<float[]> DecodeAudioSamplesAsync(string inputPath, int sampleRate = 22050, CancellationToken cancellationToken = default)
+    {
+        inputPath.EnsureInput();
+
+        string executable = RequireFfmpeg();
+        string temp = Path.Combine(Path.GetTempPath(), $"ikp-audio-{Guid.NewGuid():N}.f32");
+
+        try
+        {
+            await executable.RunAsync(
+                [
+                    "-hide_banner", 
+                    "-loglevel", 
+                    "error",
+                    "-i", 
+                    inputPath, 
+                    "-vn", 
+                    "-ac", 
+                    "1",
+                     "-ar", 
+                    sampleRate.ToString(), 
+                    "-f", 
+                    "f32le", 
+                    "-acodec", 
+                    "pcm_f32le", 
+                    "-y", 
+                    temp
+                ], cancellationToken);
+
+            byte[] bytes = await File.ReadAllBytesAsync(temp, cancellationToken);
+            int sampleCount = Math.Min(bytes.Length / sizeof(float), sampleRate * 60 * 20);
+            float[] samples = new float[sampleCount];
+
+            Buffer.BlockCopy(bytes, 0, samples, 0, sampleCount * sizeof(float));
+
+            return samples;
+        }
+        finally 
+        {
+            temp.TryDeleteFile(); 
+        }
+    }
+
+    /// <summary>
+    /// Muxes separate downloaded video and audio streams into a single output file.
+    /// </summary>
+    public async ValueTask MuxAudioVideoAsync(string videoPath, string audioPath, string outputPath, CancellationToken cancellationToken = default)
+    {
+        videoPath.EnsureInput(); 
+        audioPath.EnsureInput();
+        await RequireFfmpeg().RunAsync(
+            [
+                "-hide_banner", 
+                "-loglevel", 
+                "error", 
+                "-i", 
+                videoPath, 
+                "-i", 
+                audioPath,
+                "-c", 
+                "copy", 
+                "-shortest", 
+                "-y", 
+                outputPath
+            ], cancellationToken);
+    }
+
+    private string RequireFfmpeg() => ResolveExecutable() ?? throw new MediaDecoderException("FFmpeg не найден. Установите FFmpeg и добавьте ffmpeg.exe в PATH либо задайте переменную FFMPEG_PATH.");
+}

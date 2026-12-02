@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:converters="clr-namespace:ColorPicker.Maui.Converters"
+    xmlns:color="clr-namespace:ColorCoreLib.Models;assembly=ColorCoreLib"
+    x:Class="IKP.ThemeLibs.ColorPicker.Resources.ColorPickerDefaultResourceDictionary">
+
+    <!-- Base pallete of sides and typografics. -->
+    <Color x:Key="ColorPicker.Colors.SurfaceLight">#F7F8FC</Color>
+    <Color x:Key="ColorPicker.Colors.SurfaceDark">#171B24</Color>
+    <Color x:Key="ColorPicker.Colors.PanelLight">#FFFFFF</Color>
+    <Color x:Key="ColorPicker.Colors.PanelDark">#222936</Color>
+    <Color x:Key="ColorPicker.Colors.ElevatedLight">#FFFFFF</Color>
+    <Color x:Key="ColorPicker.Colors.ElevatedDark">#2B3442</Color>
+    <Color x:Key="ColorPicker.Colors.TextLight">#172033</Color>
+    <Color x:Key="ColorPicker.Colors.TextDark">#F3F6FB</Color>
+    <Color x:Key="ColorPicker.Colors.SecondaryTextLight">#657187</Color>
+    <Color x:Key="ColorPicker.Colors.SecondaryTextDark">#A5B0C1</Color>
+    <Color x:Key="ColorPicker.Colors.BorderLight">#DCE3EF</Color>
+    <Color x:Key="ColorPicker.Colors.BorderDark">#3C4759</Color>
+    <Color x:Key="ColorPicker.Colors.Accent">#7564F5</Color>
+    <Color x:Key="ColorPicker.Colors.DefaultGradientStart">#F6A73B</Color>
+    <Color x:Key="ColorPicker.Colors.DefaultGradientEnd">#6557E8</Color>
+    <Color x:Key="ColorPicker.Colors.AccentSoftLight">#EEEAFE</Color>
+    <Color x:Key="ColorPicker.Colors.AccentSoftDark">#3B3559</Color>
+    <Color x:Key="ColorPicker.Colors.InputLight">#F4F6FA</Color>
+    <Color x:Key="ColorPicker.Colors.InputDark">#1B222D</Color>
+    <Color x:Key="ColorPicker.Colors.CheckerLight">#E3E7EF</Color>
+    <Color x:Key="ColorPicker.Colors.CheckerDark">#3D4654</Color>
+    <Color x:Key="ColorPicker.Colors.Overlay">#55090E18</Color>
+    <Color x:Key="ColorPicker.Colors.White">#FFFFFF</Color>
+    <Color x:Key="ColorPicker.Colors.Black">#000000</Color>
+    <Color x:Key="ColorPicker.Colors.Transparent">#00000000</Color>
+    <Color x:Key="ColorPicker.Colors.MarkerShadow">#66090E18</Color>
+    <Color x:Key="ColorPicker.Colors.MarkerOutline">#FFFFFF</Color>
+    <Color x:Key="ColorPicker.Colors.TrackOutlineLight">#CBD4E2</Color>
+    <Color x:Key="ColorPicker.Colors.TrackOutlineDark">#465264</Color>
+    <Color x:Key="ColorPicker.Colors.HueMarkerFill">#171B24</Color>
+
+    <!-- Default designer palette. -->
+    <Color x:Key="ColorPicker.Palette.01">#EF4444</Color>
+    <Color x:Key="ColorPicker.Palette.02">#F97316</Color>
+    <Color x:Key="ColorPicker.Palette.03">#F59E0B</Color>
+    <Color x:Key="ColorPicker.Palette.04">#EAB308</Color>
+    <Color x:Key="ColorPicker.Palette.05">#84CC16</Color>
+    <Color x:Key="ColorPicker.Palette.06">#22C55E</Color>
+    <Color x:Key="ColorPicker.Palette.07">#14B8A6</Color>
+    <Color x:Key="ColorPicker.Palette.08">#06B6D4</Color>
+    <Color x:Key="ColorPicker.Palette.09">#0EA5E9</Color>
+    <Color x:Key="ColorPicker.Palette.10">#3B82F6</Color>
+    <Color x:Key="ColorPicker.Palette.11">#6366F1</Color>
+    <Color x:Key="ColorPicker.Palette.12">#8B5CF6</Color>
+    <Color x:Key="ColorPicker.Palette.13">#A855F7</Color>
+    <Color x:Key="ColorPicker.Palette.14">#D946EF</Color>
+    <Color x:Key="ColorPicker.Palette.15">#EC4899</Color>
+    <Color x:Key="ColorPicker.Palette.16">#64748B</Color>
+
+    <!-- SVG icons; ResourcesLib resolves SVG names to MAUI-generated PNG images. -->
+    <x:String x:Key="ColorPicker.Images.ColorMode">color_mode.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientMode">gradient_mode.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.AddStop">add_stop.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.RemoveStop">remove_stop.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Advanced">sliders.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Eyedropper">eyedropper.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Save">save.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Swap">swap.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Palette">palette.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Repeat">repeat.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Reflect">reflect.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientLinear">gradient_linear.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientRadial">gradient_radial.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientConic">gradient_conic.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientDiamond">gradient_diamond.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientReflected">gradient_reflected.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientSpiral">gradient_spiral.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.InterpolationSrgb">interpolation_srgb.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.InterpolationLinear">interpolation_linear.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.InterpolationHsl">interpolation_hsl.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.InterpolationOklab">interpolation_oklab.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.HarmonyComplementary">harmony_complementary.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.HarmonyAnalogous">harmony_analogous.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.HarmonyTriadic">harmony_triadic.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.HarmonySplitComplementary">harmony_split.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.HarmonyTetradic">harmony_tetradic.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.HarmonyMonochromatic">harmony_monochromatic.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.PresetWarm">preset_warm.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.PresetVintage">preset_vintage.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.PresetNeon">preset_neon.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.PresetMonochrome">preset_monochrome.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.PresetInvert">preset_invert.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Random">random.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.GradientApply">gradient_apply.svg</x:String>
+    <x:String x:Key="ColorPicker.Images.Check">check.svg</x:String>
+
+    <color:ColorGradient x:Key="ColorPicker.Gradient.Sunset" 
+                         Type="Linear" 
+                         AngleDegrees ="32" 
+                         Interpolation="Oklab">
+        <color:ColorGradient.Stops>
+            <color:GradientStop Offset="0" Color="#38205F"/>
+            <color:GradientStop Offset="0.38" Color="#B23A72"/>
+            <color:GradientStop Offset="0.72" Color="#F07845"/>
+            <color:GradientStop Offset="1" Color="#FFD479"/>
+        </color:ColorGradient.Stops>
+    </color:ColorGradient>
+    <color:ColorGradient x:Key="ColorPicker.Gradient.Ocean" 
+                         Type="Radial" 
+                         CenterX="0.48" 
+                         CenterY="0.46" 
+                         Radius="0.78" 
+                         Interpolation="Oklab">
+        <color:ColorGradient.Stops>
+            <color:GradientStop Offset="0" Color="#D9F7FF"/>
+            <color:GradientStop Offset="0.34" Color="#47B5D1"/>
+            <color:GradientStop Offset="0.72" Color="#126782"/>
+            <color:GradientStop Offset="1" Color="#092B45"/>
+        </color:ColorGradient.Stops>
+    </color:ColorGradient>
+    <color:ColorGradient x:Key="ColorPicker.Gradient.Aurora"
+                     Type="Conic"
+                     AngleDegrees="218"
+                     CenterX="0.5"
+                     CenterY="0.5"
+                     Interpolation="Oklab">
+        <color:ColorGradient.Stops>
+            <color:GradientStop Offset="0" Color="#122B58"/>
+            <color:GradientStop Offset="0.24" Color="#35C9A5"/>
+            <color:GradientStop Offset="0.48" Color="#93E5AB"/>
+            <color:GradientStop Offset="0.72" Color="#8C63C7"/>
+            <color:GradientStop Offset="1" Color="#122B58"/>
+        </color:ColorGradient.Stops>
+    </color:ColorGradient>
+    <color:ColorGradient x:Key="ColorPicker.Gradient.Forest"
+                     Type="Diamond"
+                     CenterX="0.52"
+                     CenterY="0.5"
+                     Radius="0.86"
+                     Interpolation="LinearRgb">
+        <color:ColorGradient.Stops>
+            <color:GradientStop Offset="0" Color="#D9ED92"/>
+            <color:GradientStop Offset="0.42" Color="#548C52"/>
+            <color:GradientStop Offset="1" Color="#173C35"/>
+        </color:ColorGradient.Stops>
+    </color:ColorGradient>
+    <color:ColorGradient x:Key="ColorPicker.Gradient.Confetti"
+                     Type="Reflected"
+                     AngleDegrees="42"
+                     Interpolation="Hsl"
+                     Reflect="True">
+        <color:ColorGradient.Stops>
+            <color:GradientStop Offset="0" Color="#FF5D8F"/>
+            <color:GradientStop Offset="0.32" Color="#FFB86B"/>
+            <color:GradientStop Offset="0.66" Color="#8E7CFF"/>
+            <color:GradientStop Offset="1" Color="#4EDBD2"/>
+        </color:ColorGradient.Stops>
+    </color:ColorGradient>
+    <color:ColorGradient x:Key="ColorPicker.Gradient.Nebula"
+                     Type="Spiral"
+                     AngleDegrees="115"
+                     CenterX="0.46"
+                     CenterY="0.54"
+                     Radius="0.9"
+                     Interpolation="Oklab">
+        <color:ColorGradient.Stops>
+            <color:GradientStop Offset="0" Color="#F6C8FF"/>
+            <color:GradientStop Offset="0.28" Color="#A66CFF"/>
+            <color:GradientStop Offset="0.62" Color="#543B9B"/>
+            <color:GradientStop Offset="1" Color="#10172F"/>
+        </color:ColorGradient.Stops>
+    </color:ColorGradient>
+
+    <converters:ColorPickerImageSourceConverter x:Key="ColorPickerImageSourceConverter" />
+</ResourceDictionary>

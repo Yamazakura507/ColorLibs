@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls"
+    xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
+    xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerColorPanel"
+    x:Name="Root">
+
+    <ContentView.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <resources:ColorPickerStyles />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </ContentView.Resources>
+
+    <Border Style="{StaticResource ColorPickerPanelStyle}">
+        <VerticalStackLayout Spacing="8">
+            <controls:ColorFieldView x:Name="ColorField" HeightRequest="158" />
+            <controls:HueStripView x:Name="HueStrip" HeightRequest="18" />
+
+            <Grid ColumnDefinitions="Auto,116,Auto" ColumnSpacing="7">
+                <Border x:Name="SelectedColorSwatch" WidthRequest="30" HeightRequest="30"
+                        StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"
+                        StrokeShape="RoundRectangle 8" />
+                <VerticalStackLayout Grid.Column="1" WidthRequest="116" Spacing="5">
+                    <Label Text="Цветовой код" Style="{StaticResource ColorPickerMutedTextStyle}" />
+                    <Border HeightRequest="30"
+                            WidthRequest="116"
+                            StrokeThickness="1"
+                            Stroke="Transparent"
+                            StrokeShape="RoundRectangle 6"
+                            Padding="4,0">
+                        <Entry x:Name="HexEntry"
+                               FontSize="10"
+                               MinimumHeightRequest="0"
+                               HeightRequest="28"
+                               VerticalOptions="Center"
+                               VerticalTextAlignment="Center"
+                               HorizontalTextAlignment="Center"
+                               Placeholder="#RRGGBB"
+                               MaxLength="9"
+                               TextChanged="OnHexChanged" />
+                    </Border>
+                </VerticalStackLayout>
+                <ImageButton Grid.Column="2" Style="{StaticResource ColorPickerIconButtonStyle}"
+                             Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Eyedropper}, Converter={StaticResource ColorPickerImageSourceConverter}}"
+                             ToolTipProperties.Text="Пипетка: выбрать пиксель рабочего стола"
+                             Clicked="OnEyedropperClicked" />
+            </Grid>
+
+            <VerticalStackLayout Spacing="3">
+                <controls:ColorChannelSlider x:Name="RedChannel" Channel="Red" />
+                <controls:ColorChannelSlider x:Name="GreenChannel" Channel="Green" />
+                <controls:ColorChannelSlider x:Name="BlueChannel" Channel="Blue" />
+                <controls:ColorChannelSlider x:Name="AlphaChannel" Channel="Alpha" />
+            </VerticalStackLayout>
+
+            <FlexLayout x:Name="ColorPresetActions" Direction="Row" Wrap="Wrap"
+                        JustifyContent="Start" AlignItems="Center" />
+
+            <VerticalStackLayout x:Name="SavedColorsSection" Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label x:Name="SavedColorsTitle" Text="Сохранённые цвета · 0/20"
+                           Style="{StaticResource ColorPickerTextStyle}" />
+                    <ImageButton Grid.Column="1" Style="{StaticResource ColorPickerIconButtonStyle}"
+                                 Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Save}, Converter={StaticResource ColorPickerImageSourceConverter}}"
+                                 ToolTipProperties.Text="Сохранить текущий цвет"
+                                 Clicked="OnSaveColorClicked" />
+                </Grid>
+                <FlexLayout x:Name="SwatchLayout" Direction="Row" Wrap="Wrap"
+                            JustifyContent="Start" AlignItems="Center" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

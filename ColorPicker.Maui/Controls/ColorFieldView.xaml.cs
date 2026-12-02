@@ -1,0 +1,76 @@
+using ColorCoreLib.Models;
+using ColorPicker.Maui.Services.Drawables;
+using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
+
+namespace IKP.ThemeLibs.ColorPicker.Controls;
+
+/// <summary>
+/// HSV saturation/value plane with cached gradient paints and a movable selection ring.
+/// </summary>
+public partial class ColorFieldView : ContentView
+{
+    private readonly ColorFieldDrawable drawable = new();
+    private bool isUpdating;
+
+    public event Action<ColorRgba>? ColorChanged;
+
+    public ColorRgba SelectedColor
+    {
+        get => (ColorRgba)GetValue(SelectedColorProperty);
+        set => SetValue(SelectedColorProperty, value);
+    }
+
+    public static readonly BindableProperty SelectedColorProperty = BindableProperty.Create(
+        nameof(SelectedColor), typeof(ColorRgba), typeof(ColorFieldView),
+        ColorPickerColors.GetColorRgba(ColorPickerColorKeys.Accent),
+        propertyChanged: OnSelectedColorChanged);
+
+    public ColorFieldView()
+    {
+        InitializeComponent();
+
+        FieldCanvas.Drawable = drawable;
+
+        (float Hue, float Saturation, float Value) hsv = SelectedColor.ToHsv();
+
+        drawable.SetSelection(hsv.Hue, hsv.Saturation, hsv.Value);
+    }
+
+    private static void OnSelectedColorChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        ColorFieldView control = (ColorFieldView)bindable;
+
+        if (control.isUpdating || newValue is not ColorRgba color) return;
+
+        (float Hue, float Saturation, float Value) hsv = color.ToHsv();
+
+        control.drawable.SetSelection(hsv.Hue, hsv.Saturation, hsv.Value);
+        control.FieldCanvas?.Invalidate();
+    }
+
+    private void OnStartInteraction(object? sender, TouchEventArgs e) => UpdateFromTouch(e);
+
+    private void OnDragInteraction(object? sender, TouchEventArgs e) => UpdateFromTouch(e);
+
+    private void UpdateFromTouch(TouchEventArgs e)
+    {
+        PointF[] touches = e.Touches.ToArray();
+
+        if (touches.Length == 0 || FieldCanvas.Width <= 0 || FieldCanvas.Height <= 0) return;
+
+        PointF point = touches[0];
+        float saturation = Math.Clamp((float)(point.X / FieldCanvas.Width), 0f, 1f);
+        float value = 1f - Math.Clamp((float)(point.Y / FieldCanvas.Height), 0f, 1f);
+        ColorRgba color = ColorRgba.FromHsv(drawable.Hue, saturation, value, SelectedColor.A);
+
+        isUpdating = true;
+
+        SetValue(SelectedColorProperty, color);
+
+        isUpdating = false;
+
+        drawable.SetSelection(drawable.Hue, saturation, value);
+        FieldCanvas.Invalidate();
+        ColorChanged?.Invoke(color);
+    } 
+}

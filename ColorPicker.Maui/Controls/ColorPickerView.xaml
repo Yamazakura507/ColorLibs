@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls"
+    xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
+    xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerView">
+
+    <ContentView.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <resources:ColorPickerStyles />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </ContentView.Resources>
+
+    <Border Style="{StaticResource ColorPickerRootStyle}">
+        <VerticalStackLayout Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Spacing="1">
+                    <Label Text="ЦВЕТОВАЯ СТУДИЯ" FontSize="13" FontAttributes="Bold"
+                           Style="{StaticResource ColorPickerTextStyle}" />
+                    <Label x:Name="ModeDescriptionLabel" Text="Выберите цвет"
+                           Style="{StaticResource ColorPickerMutedTextStyle}" />
+                </VerticalStackLayout>
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto" ColumnSpacing="7"
+                      VerticalOptions="Center">
+                    <Border x:Name="SelectedColorPreview" WidthRequest="32" HeightRequest="32"
+                            Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 9" />
+                    <ImageButton Grid.Column="1" Style="{StaticResource ColorPickerIconButtonStyle}"
+                                 Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Swap}, Converter={StaticResource ColorPickerImageSourceConverter}}"
+                                 ToolTipProperties.Text="Получить дополнительный цвет"
+                                 Clicked="OnComplementaryClicked" />
+                </Grid>
+            </Grid>
+
+            <Border Padding="1" StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.TrackOutlineLight}, Dark={StaticResource ColorPicker.Colors.TrackOutlineDark}}"
+                    StrokeShape="RoundRectangle 8">
+                <GraphicsView x:Name="GradientPreviewCanvas" HeightRequest="18" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                <Button x:Name="ColorModeButton" Text="Цвет"
+                        ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.ColorMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
+                        Style="{StaticResource ColorPickerModeButtonStyle}"
+                        Clicked="OnColorModeClicked" />
+                <Button x:Name="GradientModeButton" Grid.Column="1" Text="Градиент"
+                        ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.GradientMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
+                        Style="{StaticResource ColorPickerModeButtonStyle}"
+                        Clicked="OnGradientModeClicked" />
+                <Button x:Name="PaletteModeButton" Grid.Column="2" Text="Палитра"
+                        ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.Palette}, Converter={StaticResource ColorPickerImageSourceConverter}}"
+                        Style="{StaticResource ColorPickerModeButtonStyle}"
+                        Clicked="OnPaletteModeClicked" />
+            </Grid>
+
+            <controls:ColorPickerColorPanel x:Name="ColorPanel" />
+            <controls:ColorPickerGradientPanel x:Name="GradientPanel" IsVisible="False" />
+            <controls:ColorPickerPalettePanel x:Name="PalettePanel" IsVisible="False" />
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

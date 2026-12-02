@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:defaults="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
+    x:Class="IKP.ThemeLibs.ColorPicker.Resources.ColorPickerStyles">
+
+    <ResourceDictionary.MergedDictionaries>
+        <defaults:ColorPickerDefaultResourceDictionary />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style x:Key="ColorPickerRootStyle" TargetType="Border">
+        <Setter Property="Padding" Value="14" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SurfaceLight}, Dark={StaticResource ColorPicker.Colors.SurfaceDark}}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+    </Style>
+    <Style x:Key="ColorPickerPanelStyle" TargetType="Border">
+        <Setter Property="Padding" Value="10" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.PanelLight}, Dark={StaticResource ColorPicker.Colors.PanelDark}}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+    </Style>
+    <Style x:Key="ColorPickerTextStyle" TargetType="Label">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.TextLight}, Dark={StaticResource ColorPicker.Colors.TextDark}}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="ColorPickerMutedTextStyle" TargetType="Label">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="ColorPickerEntryStyle" TargetType="Entry">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="HeightRequest" Value="36" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.InputLight}, Dark={StaticResource ColorPicker.Colors.InputDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.TextLight}, Dark={StaticResource ColorPicker.Colors.TextDark}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
+    </Style>
+    <Style x:Key="ColorPickerModeButtonStyle" TargetType="Button">
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="HeightRequest" Value="36" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BorderColor" Value="Transparent" />
+    </Style>
+    <Style x:Key="ColorPickerIconButtonStyle" TargetType="ImageButton">
+        <Setter Property="WidthRequest" Value="32" />
+        <Setter Property="HeightRequest" Value="32" />
+        <Setter Property="MinimumWidthRequest" Value="32" />
+        <Setter Property="MinimumHeightRequest" Value="32" />
+        <Setter Property="Padding" Value="7" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="Aspect" Value="AspectFit" />
+    </Style>
+    <Style x:Key="ColorPickerCompactButtonStyle" TargetType="Button">
+        <Setter Property="WidthRequest" Value="32" />
+        <Setter Property="HeightRequest" Value="32" />
+        <Setter Property="MinimumWidthRequest" Value="32" />
+        <Setter Property="MinimumHeightRequest" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+    </Style>
+    <Style x:Key="ColorPickerSwatchStyle" TargetType="Button">
+        <Setter Property="WidthRequest" Value="24" />
+        <Setter Property="HeightRequest" Value="24" />
+        <Setter Property="MinimumWidthRequest" Value="24" />
+        <Setter Property="MinimumHeightRequest" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}" />
+    </Style>
+</ResourceDictionary>
