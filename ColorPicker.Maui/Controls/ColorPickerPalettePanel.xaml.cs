@@ -3,6 +3,7 @@ using ColorCoreLib.Extensions;
 using ColorCoreLib.Models;
 using ColorCoreLib.Services;
 using ColorPicker.Maui.Services;
+using ColorPicker.Maui.Resources.ExtensionResources;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace IKP.ThemeLibs.ColorPicker.Controls;

@@ -3,7 +3,6 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:converters="clr-namespace:ColorPicker.Maui.Converters"
-    xmlns:color="clr-namespace:ColorCoreLib.Models;assembly=ColorCoreLib"
     x:Class="IKP.ThemeLibs.ColorPicker.Resources.ColorPickerDefaultResourceDictionary">
 
     <!-- Base pallete of sides and typografics. -->
@@ -93,82 +92,9 @@
     <x:String x:Key="ColorPicker.Images.GradientApply">gradient_apply.svg</x:String>
     <x:String x:Key="ColorPicker.Images.Check">check.svg</x:String>
 
-    <color:ColorGradient x:Key="ColorPicker.Gradient.Sunset" 
-                         Type="Linear" 
-                         AngleDegrees ="32" 
-                         Interpolation="Oklab">
-        <color:ColorGradient.Stops>
-            <color:GradientStop Offset="0" Color="#38205F"/>
-            <color:GradientStop Offset="0.38" Color="#B23A72"/>
-            <color:GradientStop Offset="0.72" Color="#F07845"/>
-            <color:GradientStop Offset="1" Color="#FFD479"/>
-        </color:ColorGradient.Stops>
-    </color:ColorGradient>
-    <color:ColorGradient x:Key="ColorPicker.Gradient.Ocean" 
-                         Type="Radial" 
-                         CenterX="0.48" 
-                         CenterY="0.46" 
-                         Radius="0.78" 
-                         Interpolation="Oklab">
-        <color:ColorGradient.Stops>
-            <color:GradientStop Offset="0" Color="#D9F7FF"/>
-            <color:GradientStop Offset="0.34" Color="#47B5D1"/>
-            <color:GradientStop Offset="0.72" Color="#126782"/>
-            <color:GradientStop Offset="1" Color="#092B45"/>
-        </color:ColorGradient.Stops>
-    </color:ColorGradient>
-    <color:ColorGradient x:Key="ColorPicker.Gradient.Aurora"
-                     Type="Conic"
-                     AngleDegrees="218"
-                     CenterX="0.5"
-                     CenterY="0.5"
-                     Interpolation="Oklab">
-        <color:ColorGradient.Stops>
-            <color:GradientStop Offset="0" Color="#122B58"/>
-            <color:GradientStop Offset="0.24" Color="#35C9A5"/>
-            <color:GradientStop Offset="0.48" Color="#93E5AB"/>
-            <color:GradientStop Offset="0.72" Color="#8C63C7"/>
-            <color:GradientStop Offset="1" Color="#122B58"/>
-        </color:ColorGradient.Stops>
-    </color:ColorGradient>
-    <color:ColorGradient x:Key="ColorPicker.Gradient.Forest"
-                     Type="Diamond"
-                     CenterX="0.52"
-                     CenterY="0.5"
-                     Radius="0.86"
-                     Interpolation="LinearRgb">
-        <color:ColorGradient.Stops>
-            <color:GradientStop Offset="0" Color="#D9ED92"/>
-            <color:GradientStop Offset="0.42" Color="#548C52"/>
-            <color:GradientStop Offset="1" Color="#173C35"/>
-        </color:ColorGradient.Stops>
-    </color:ColorGradient>
-    <color:ColorGradient x:Key="ColorPicker.Gradient.Confetti"
-                     Type="Reflected"
-                     AngleDegrees="42"
-                     Interpolation="Hsl"
-                     Reflect="True">
-        <color:ColorGradient.Stops>
-            <color:GradientStop Offset="0" Color="#FF5D8F"/>
-            <color:GradientStop Offset="0.32" Color="#FFB86B"/>
-            <color:GradientStop Offset="0.66" Color="#8E7CFF"/>
-            <color:GradientStop Offset="1" Color="#4EDBD2"/>
-        </color:ColorGradient.Stops>
-    </color:ColorGradient>
-    <color:ColorGradient x:Key="ColorPicker.Gradient.Nebula"
-                     Type="Spiral"
-                     AngleDegrees="115"
-                     CenterX="0.46"
-                     CenterY="0.54"
-                     Radius="0.9"
-                     Interpolation="Oklab">
-        <color:ColorGradient.Stops>
-            <color:GradientStop Offset="0" Color="#F6C8FF"/>
-            <color:GradientStop Offset="0.28" Color="#A66CFF"/>
-            <color:GradientStop Offset="0.62" Color="#543B9B"/>
-            <color:GradientStop Offset="1" Color="#10172F"/>
-        </color:ColorGradient.Stops>
-    </color:ColorGradient>
 
-    <converters:ColorPickerImageSourceConverter x:Key="ColorPickerImageSourceConverter" />
+
+
+
+<converters:ColorPickerImageSourceConverter x:Key="ColorPickerImageSourceConverter" />
 </ResourceDictionary>

@@ -14,7 +14,7 @@ public static class ColorPickerEyedropper
     public static IColorPickerEyedropperService Create()
     {
         #if WINDOWS
-        return new WindowsEyedropperService();
+        return new ColorPicker.Maui.Platforms.Windows.WindowsEyedropperService();
         #elif ANDROID
         return new UnsupportedColorPickerEyedropperService(
             "Глобальная пипетка на Android требует отдельного разрешения MediaProjection. " +

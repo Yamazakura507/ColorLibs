@@ -13,8 +13,8 @@
     <EmbeddedResource Remove="Backends\**" />
     <None Remove="Backends\**" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Remove="DirectX12GpuColorAccelerator.cs" />
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+    <Compile Include="Backends\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ColorCoreLib\ColorCoreLib.csproj" />

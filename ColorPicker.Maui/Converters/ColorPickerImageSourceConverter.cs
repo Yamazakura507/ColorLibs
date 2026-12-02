@@ -1,4 +1,5 @@
 using ColorPicker.Maui.Services;
+using ColorPicker.Maui.Resources.ExtensionResources;
 using System.Globalization;
 
 namespace ColorPicker.Maui.Converters;
