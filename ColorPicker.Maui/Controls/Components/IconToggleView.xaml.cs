@@ -1,6 +1,6 @@
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 /// <summary>
 /// A full-surface icon toggle. The icon, caption and surrounding area all activate the same state.

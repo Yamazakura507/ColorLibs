@@ -7,7 +7,8 @@ using IKP.ThemeLibs.ColorPicker.Resources;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 using ColorPicker.Maui.Enums;
 using System.Diagnostics;
-using ColorPicker.Maui.Services.Drawables;
+using ColorPicker.Maui.Services;
+using ColorPicker.Maui.Models;
 
 namespace IKP.ThemeLibs.ColorPicker.Controls;
 
@@ -17,9 +18,11 @@ namespace IKP.ThemeLibs.ColorPicker.Controls;
 /// </summary>
 public partial class ColorPickerView : ContentView
 {
-    private readonly PickerPreviewDrawable previewDrawable = new();
-    private bool isSynchronizing;
-    private int gradientEffectRequestId;
+    private readonly ColorPickerPreviewController previewController;
+    internal bool isSynchronizing;
+    private int gradientEffectRequestId; 
+
+    private SynchronizationScope SuppressSynchronization() => new(this);
 
     /// <summary>
     /// Raised when the selected solid color or active gradient stop changes.
@@ -172,7 +175,7 @@ public partial class ColorPickerView : ContentView
         EnsureApplicationResources();
         InitializeComponent();
 
-        GradientPreviewCanvas.Drawable = previewDrawable;
+        previewController = new ColorPickerPreviewController(Dispatcher, SelectedColorPreview, GradientPreviewCanvas);
 
         ColorPanel.ColorChanged += OnColorPanelChanged;
         ColorPanel.SavedColorsChanged += _ => OnPropertyChanged(nameof(SavedColors));
@@ -190,16 +193,15 @@ public partial class ColorPickerView : ContentView
         PalettePanel.PaletteChanged += OnPaletteChanged;
         PalettePanel.UseAsGradientRequested += OnPaletteUseAsGradient;
 
-        isSynchronizing = true;
-        ColorPanel.SelectedColor = SelectedColor;
-
-        GradientPanel.SetGradient(SelectedGradient, raiseEvent: false);
-
-        PalettePanel.SelectedColor = SelectedColor;
-        isSynchronizing = false;
+        using (SuppressSynchronization())
+        {
+            ColorPanel.SelectedColor = SelectedColor;
+            GradientPanel.SetGradient(SelectedGradient, raiseEvent: false);
+            PalettePanel.SelectedColor = SelectedColor;
+        }
 
         UpdateModeVisuals();
-        UpdatePreview();
+        UpdatePreviewImmediately();
     }
 
     private static ColorGradient CreateDefaultGradient() => new()
@@ -242,24 +244,7 @@ public partial class ColorPickerView : ContentView
     {
         ColorPickerView control = (ColorPickerView)bindable;
 
-        if (control.isSynchronizing || newValue is not ColorRgba color) return;
-
-        control.isSynchronizing = true;
-        control.ColorPanel.SelectedColor = color;
-        control.PalettePanel.SelectedColor = color;
-
-        if (control.Mode == ColorPickerMode.Gradient)
-        {
-            control.GradientPanel.SetActiveStopColor(color);
-            control.SetValue(SelectedGradientProperty, control.GradientPanel.SelectedGradient);
-        }
-
-        control.isSynchronizing = false;
-
-        control.UpdatePreview();
-        control.SelectedColorChanged?.Invoke(color);
-
-        if (control.Mode == ColorPickerMode.Gradient) control.SelectedGradientChanged?.Invoke(control.GradientPanel.SelectedGradient);
+        if (newValue is ColorRgba color) control.SynchronizeSelection(color, SelectionOrigin.External);
     }
 
     private static void OnMaxColorGradientChanged(BindableObject bindable, object oldValue, object newValue)
@@ -297,9 +282,8 @@ public partial class ColorPickerView : ContentView
 
         ColorRgba activeColor;
         ColorGradient effectiveGradient;
-        isSynchronizing = true;
 
-        try
+        using (SuppressSynchronization())
         {
             GradientPanel.SetGradient(gradient, raiseEvent: false);
 
@@ -311,10 +295,6 @@ public partial class ColorPickerView : ContentView
 
             ColorPanel.SelectedColor = activeColor;
             PalettePanel.SelectedColor = activeColor;
-        }
-        finally
-        {
-            isSynchronizing = false;
         }
 
         UpdatePreview();
@@ -379,87 +359,60 @@ public partial class ColorPickerView : ContentView
 
     private void OnPaletteModeClicked(object? sender, EventArgs e) => Mode = ColorPickerMode.Palette;
 
-    private void OnColorPanelChanged(ColorRgba color)
+    /// <summary>
+    /// Applies a child/external selection through one source-aware synchronization transaction.
+    /// The originating editor is not written back to itself; dependent editors are updated once,
+    /// and gradient-stop propagation is reserved for sources that historically edit the active stop.
+    /// </summary>
+    private void SynchronizeSelection(ColorRgba color, SelectionOrigin origin, ColorGradient? gradient = null)
     {
         if (isSynchronizing) return;
 
-        isSynchronizing = true;
-        SetValue(SelectedColorProperty, color);
-        PalettePanel.SelectedColor = color;
+        bool updateActiveGradientStop = Mode == ColorPickerMode.Gradient && origin is SelectionOrigin.External or SelectionOrigin.ColorPanel;
+        ColorGradient? gradientToPublish = null;
 
-        if (Mode == ColorPickerMode.Gradient)
+        using (SuppressSynchronization())
         {
-            GradientPanel.SetActiveStopColor(color);
-            SetValue(SelectedGradientProperty, GradientPanel.SelectedGradient);
-        }
+            if (origin != SelectionOrigin.External) SetValue(SelectedColorProperty, color);
+            if (origin != SelectionOrigin.ColorPanel) ColorPanel.SelectedColor = color;
+            if (origin != SelectionOrigin.PalettePanel) PalettePanel.SelectedColor = color;
+            if (origin == SelectionOrigin.GradientPanel)
+            {
+                gradientToPublish = gradient ?? GradientPanel.SelectedGradient;
 
-        isSynchronizing = false;
+                SetValue(SelectedGradientProperty, gradientToPublish);
+            }
+            else if (updateActiveGradientStop)
+            {
+                GradientPanel.SetActiveStopColor(color);
+
+                gradientToPublish = GradientPanel.SelectedGradient;
+
+                SetValue(SelectedGradientProperty, gradientToPublish);
+            }
+        }
 
         UpdatePreview();
         SelectedColorChanged?.Invoke(color);
 
-        if (Mode == ColorPickerMode.Gradient) SelectedGradientChanged?.Invoke(GradientPanel.SelectedGradient);
+        if (gradientToPublish is not null) SelectedGradientChanged?.Invoke(gradientToPublish);
     }
+
+    private void OnColorPanelChanged(ColorRgba color) => SynchronizeSelection(color, SelectionOrigin.ColorPanel);
 
     private void OnGradientPanelChanged(ColorGradient gradient)
     {
         if (isSynchronizing) return;
 
         Interlocked.Increment(ref gradientEffectRequestId);
-
-        isSynchronizing = true;
-
-        SetValue(SelectedGradientProperty, gradient);
-
-        ColorRgba activeColor = GradientPanel.ActiveStopColor;
-
-        SetValue(SelectedColorProperty, activeColor);
-
-        ColorPanel.SelectedColor = activeColor;
-        PalettePanel.SelectedColor = activeColor;
-        isSynchronizing = false;
-
-        UpdatePreview();
-
-        SelectedGradientChanged?.Invoke(gradient);
-        SelectedColorChanged?.Invoke(activeColor);
+        SynchronizeSelection(GradientPanel.ActiveStopColor, SelectionOrigin.GradientPanel, gradient);
     }
 
-    private void OnActiveStopColorChanged(ColorRgba color)
-    {
-        if (isSynchronizing) return;
+    private void OnActiveStopColorChanged(ColorRgba color) => SynchronizeSelection(color, SelectionOrigin.ActiveGradientStop);
 
-        isSynchronizing = true;
+    private void OnPaletteColorChanged(ColorRgba color) => SynchronizeSelection(color, SelectionOrigin.PalettePanel);
 
-        SetValue(SelectedColorProperty, color);
-
-        ColorPanel.SelectedColor = color;
-        PalettePanel.SelectedColor = color;
-        isSynchronizing = false;
-
-        UpdatePreview();
-
-        SelectedColorChanged?.Invoke(color);
-    }
-
-    private void OnPaletteColorChanged(ColorRgba color)
-    {
-        if (isSynchronizing) return;
-
-        isSynchronizing = true;
-
-        SetValue(SelectedColorProperty, color);
-
-        ColorPanel.SelectedColor = color;
-        isSynchronizing = false;
-
-        UpdatePreview();
-
-        SelectedColorChanged?.Invoke(color);
-    }
-
-    private void OnColorPresetRequested(ColorEffectSettings settings) =>
-        SelectedColor = ColorEffects.Apply(SelectedColor, settings);
+    private void OnColorPresetRequested(ColorEffectSettings settings) => SelectedColor = ColorEffects.Apply(SelectedColor, settings);
 
     private async void OnGradientPresetRequested(ColorEffectSettings settings)
     {
@@ -483,6 +436,7 @@ public partial class ColorPickerView : ContentView
     private void OnSavedGradientsChanged(IReadOnlyList<ColorGradient> gradients)
     {
         OnPropertyChanged(nameof(SavedGradients));
+
         SavedGradientsChanged?.Invoke(gradients);
     }
 
@@ -515,25 +469,13 @@ public partial class ColorPickerView : ContentView
         {
             ColorRgba next = GradientPanel.ActiveStopColor.GetComplementaryColor();
 
-            isSynchronizing = true;
-            GradientPanel.SetActiveStopColor(next);
-
-            SetValue(SelectedGradientProperty, GradientPanel.SelectedGradient);
-            SetValue(SelectedColorProperty, next);
-
-            ColorPanel.SelectedColor = next;
-            PalettePanel.SelectedColor = next;
-            isSynchronizing = false;
-
-            SelectedColorChanged?.Invoke(next);
-            SelectedGradientChanged?.Invoke(GradientPanel.SelectedGradient);
+            using (SuppressSynchronization()) GradientPanel.SetActiveStopColor(next);
+            SynchronizeSelection(next, SelectionOrigin.GradientPanel, GradientPanel.SelectedGradient);
         }
         else
         {
             SelectedColor = SelectedColor.GetComplementaryColor();
         }
-
-        UpdatePreview();
     }
 
     private void UpdateModeVisuals()
@@ -554,39 +496,15 @@ public partial class ColorPickerView : ContentView
             _ => "Выберите цвет"
         };
 
-        Color accent = ColorPickerColors.Get(ColorPickerColorKeys.Accent);
-        Color activeSurface = ColorPickerColors.ForTheme(ColorPickerColorKeys.AccentSoftLight, ColorPickerColorKeys.AccentSoftDark);
-        Color inactiveSurface = ColorPickerColors.Get(ColorPickerColorKeys.Transparent);
-        Color inactiveText = ColorPickerColors.ForTheme(ColorPickerColorKeys.SecondaryTextLight, ColorPickerColorKeys.SecondaryTextDark);
-
-        SetModeButtonState(ColorModeButton, colorMode, accent, activeSurface, inactiveSurface, inactiveText);
-        SetModeButtonState(GradientModeButton, gradientMode, accent, activeSurface, inactiveSurface, inactiveText);
-        SetModeButtonState(PaletteModeButton, paletteMode, accent, activeSurface, inactiveSurface, inactiveText);
+        SetModeButtonState(ColorModeButton, colorMode);
+        SetModeButtonState(GradientModeButton, gradientMode);
+        SetModeButtonState(PaletteModeButton, paletteMode);
     }
 
-    private static void SetModeButtonState(Button button, bool selected, Color accent, Color activeSurface, Color inactiveSurface, Color inactiveText)
-    {
-        button.BackgroundColor = selected ? activeSurface : inactiveSurface;
-        button.TextColor = selected ? accent : inactiveText;
-        button.BorderColor = selected ? accent : ColorPickerColors.Get(ColorPickerColorKeys.Transparent);
-    }
+    private static void SetModeButtonState(Button button, bool selected) =>
+        VisualStateManager.GoToState(button, selected ? "Selected" : "Normal");
 
-    private void UpdatePreview()
-    {
-        SelectedColorPreview.BackgroundColor = new Color(SelectedColor.R, SelectedColor.G, SelectedColor.B, SelectedColor.A);
+    private void UpdatePreview() => previewController.Schedule(Mode, SelectedColor, SelectedGradient);
 
-        ColorGradient gradient = Mode == ColorPickerMode.Gradient
-            ? SelectedGradient
-            : new ColorGradient
-            {
-                Stops = new[]
-                {
-                    new CoreGradientStop(0, SelectedColor),
-                    new CoreGradientStop(1, SelectedColor)
-                }
-            };
-
-        previewDrawable.SetGradient(gradient);
-        GradientPreviewCanvas.Invalidate();
-    }
+    private void UpdatePreviewImmediately() => previewController.RefreshImmediately(Mode, SelectedColor, SelectedGradient);
 }

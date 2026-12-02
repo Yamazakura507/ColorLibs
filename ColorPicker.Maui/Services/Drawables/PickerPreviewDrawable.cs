@@ -1,45 +1,60 @@
-﻿using ColorCoreLib.Models;
+using ColorCoreLib.Models;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
-namespace ColorPicker.Maui.Services.Drawables
+namespace ColorPicker.Maui.Services.Drawables;
+
+internal sealed class PickerPreviewDrawable : IDrawable
 {
-    internal sealed class PickerPreviewDrawable : IDrawable
+    private const int Columns = 200;
+    private LinearGradientPaint? gradientPaint;
+    private Color borderColor = Colors.Gray;
+    private Color solidColor = Colors.Transparent;
+    private bool isSolid = true;
+
+    public void SetSolidColor(ColorRgba color)
     {
-        private const int Columns = 200;
-        private Color[] samples = [];
-        private Color borderColor = Colors.Gray;
+        solidColor = new Color(color.R, color.G, color.B, color.A);
+        isSolid = true;
+        gradientPaint = null;
+        borderColor = ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark);
+    }
 
-        public void SetGradient(ColorGradient gradient)
+    public void SetGradient(ColorGradient gradient)
+    {
+        isSolid = false;
+        PaintGradientStop[] paintStops = new PaintGradientStop[Columns];
+
+        for (int index = 0; index < Columns; index++)
         {
-            Color[] nextSamples = new Color[Columns];
-
-            for (int index = 0; index < Columns; index++)
-            {
-                ColorRgba color = gradient.SampleAt((float)index / (Columns - 1), 0.5f);
-
-                nextSamples[index] = new Color(color.R, color.G, color.B, color.A);
-            }
-
-            samples = nextSamples;
-            borderColor = ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark);
+            float offset = (float)index / (Columns - 1);
+            ColorRgba color = gradient.SampleAt(offset, 0.5f);
+            paintStops[index] = new PaintGradientStop(offset, new Color(color.R, color.G, color.B, color.A));
         }
 
-        public void Draw(ICanvas canvas, RectF dirtyRect)
+        gradientPaint = new LinearGradientPaint(paintStops, new Point(0, 0), new Point(1, 0));
+
+        borderColor = ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark);
+    }
+
+    public void Draw(ICanvas canvas, RectF dirtyRect)
+    {
+        if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0) return;
+
+        if (isSolid)
         {
-            if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0 || samples.Length == 0) return;
+            canvas.FillColor = solidColor;
 
-            for (int index = 0; index < samples.Length; index++)
-            {
-                canvas.FillColor = samples[index];
-                float left = dirtyRect.Left + dirtyRect.Width * index / samples.Length;
-
-                canvas.FillRectangle(left, dirtyRect.Top, dirtyRect.Width / samples.Length + 0.6f, dirtyRect.Height);
-            }
-
-            canvas.StrokeSize = 1;
-            canvas.StrokeColor = borderColor;
-
-            canvas.DrawRoundedRectangle(dirtyRect, dirtyRect.Height / 2);
+            canvas.FillRoundedRectangle(dirtyRect, dirtyRect.Height / 2);
         }
+        else if (gradientPaint is not null)
+        {
+            canvas.SetFillPaint(gradientPaint, dirtyRect);
+            canvas.FillRoundedRectangle(dirtyRect, dirtyRect.Height / 2);
+        }
+
+        canvas.StrokeSize = 1;
+        canvas.StrokeColor = borderColor;
+
+        canvas.DrawRoundedRectangle(dirtyRect, dirtyRect.Height / 2);
     }
 }

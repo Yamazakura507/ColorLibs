@@ -11,40 +11,33 @@ public static class ColorHarmonyExtensions
     /// <summary>
     /// Creates a color harmony around the specified base color.
     /// </summary>
-    public static IReadOnlyList<ColorRgba> GetHarmony(this ColorRgba color, ColorHarmonyType harmony, int analogousColorCount = 5)
+    public static IReadOnlyList<ColorRgba> GetHarmony(this ColorRgba color, ColorHarmonyType harmony, int analogousColorCount = 5) => harmony switch
     {
-        (float Hue, float Saturation, float Lightness) hsl = color.ToHsl();
+        ColorHarmonyType.Complementary => [color, color.GetComplementaryColor()],
+        ColorHarmonyType.Analogous => color.CreateAnalogous(analogousColorCount),
+        ColorHarmonyType.Triadic => CreateTriadic(color),
+        ColorHarmonyType.SplitComplementary =>
+        [
+            color,
+            color.GetComplementaryColor(150f),
+            color.GetComplementaryColor(210f)
+        ],
+        ColorHarmonyType.Tetradic =>
+        [
+            color,
+            color.GetComplementaryColor(90f),
+            color.GetComplementaryColor(180f),
+            color.GetComplementaryColor(270f)
+        ],
+        ColorHarmonyType.Monochromatic => CreateMonochromatic(color, analogousColorCount),
+        _ => throw new ArgumentOutOfRangeException(nameof(harmony), harmony, "Unknown harmony type.")
+    };
 
-        return harmony switch
-        {
-            ColorHarmonyType.Complementary =>
-            [
-                color,
-                ColorRgba.FromHsl(hsl.Hue + 180f, hsl.Saturation, hsl.Lightness, color.A)
-            ],
-            ColorHarmonyType.Analogous => color.CreateAnalogous(analogousColorCount),
-            ColorHarmonyType.Triadic =>
-            [
-                color,
-                ColorRgba.FromHsl(hsl.Hue + 120f, hsl.Saturation, hsl.Lightness, color.A),
-                ColorRgba.FromHsl(hsl.Hue + 240f, hsl.Saturation, hsl.Lightness, color.A)
-            ],
-            ColorHarmonyType.SplitComplementary =>
-            [
-                color,
-                ColorRgba.FromHsl(hsl.Hue + 150f, hsl.Saturation, hsl.Lightness, color.A),
-                ColorRgba.FromHsl(hsl.Hue + 210f, hsl.Saturation, hsl.Lightness, color.A)
-            ],
-            ColorHarmonyType.Tetradic =>
-            [
-                color,
-                ColorRgba.FromHsl(hsl.Hue + 90f, hsl.Saturation, hsl.Lightness, color.A),
-                ColorRgba.FromHsl(hsl.Hue + 180f, hsl.Saturation, hsl.Lightness, color.A),
-                ColorRgba.FromHsl(hsl.Hue + 270f, hsl.Saturation, hsl.Lightness, color.A)
-            ],
-            ColorHarmonyType.Monochromatic => CreateMonochromatic(color, analogousColorCount),
-            _ => throw new ArgumentOutOfRangeException(nameof(harmony), harmony, "Unknown harmony type.")
-        };
+    private static ColorRgba[] CreateTriadic(ColorRgba color)
+    {
+        (ColorRgba First, ColorRgba Second) triad = color.GetTriadicColors();
+
+        return [color, triad.First, triad.Second];
     }
 
     private static ColorRgba[] CreateAnalogous(this ColorRgba color, int count) =>

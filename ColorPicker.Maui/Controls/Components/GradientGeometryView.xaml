@@ -2,10 +2,12 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.GradientGeometryView">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.GradientGeometryView">
     <Border StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.TrackOutlineLight}, Dark={StaticResource ColorPicker.Colors.TrackOutlineDark}}"
             StrokeShape="RoundRectangle 10" Padding="1">
-        <GraphicsView x:Name="GeometryCanvas" HeightRequest="142"
+        <GraphicsView x:Name="GeometryCanvas" AutomationId="GradientGeometryCanvas"
+                      SemanticProperties.Description="Геометрия градиента. Перетаскивайте центральный маркер или радиус."
+                      HeightRequest="142"
                       StartInteraction="OnStartInteraction"
                       DragInteraction="OnDragInteraction" />
     </Border>

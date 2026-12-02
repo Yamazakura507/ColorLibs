@@ -2,10 +2,11 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Components"
+    xmlns:models="clr-namespace:ColorPicker.Maui.Models.Colors"
     xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
     xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerColorPanel"
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Panels.ColorPickerColorPanel"
     x:Name="Root">
 
     <ContentView.Resources>
@@ -45,7 +46,8 @@
                                TextChanged="OnHexChanged" />
                     </Border>
                 </VerticalStackLayout>
-                <ImageButton Grid.Column="2" Style="{StaticResource ColorPickerIconButtonStyle}"
+                <ImageButton Grid.Column="2" IsVisible="{OnPlatform Android=False, iOS=False, Default=True}"
+                             Style="{StaticResource ColorPickerIconButtonStyle}"
                              Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Eyedropper}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                              ToolTipProperties.Text="Пипетка: выбрать пиксель рабочего стола"
                              Clicked="OnEyedropperClicked" />
@@ -59,7 +61,20 @@
             </VerticalStackLayout>
 
             <FlexLayout x:Name="ColorPresetActions" Direction="Row" Wrap="Wrap"
-                        JustifyContent="Start" AlignItems="Center" />
+                        JustifyContent="Start" AlignItems="Center">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:ColorPickerPresetActionItem">
+                        <ImageButton Source="{Binding IconSource}"
+                                     WidthRequest="34" HeightRequest="32"
+                                     MinimumWidthRequest="34" MinimumHeightRequest="32"
+                                     Padding="7" Margin="0,0,4,0" CornerRadius="8"
+                                     BackgroundColor="Transparent"
+                                     AutomationId="{Binding AutomationId}"
+                                     SemanticProperties.Description="{Binding Description}"
+                                     Clicked="OnPresetActionClicked" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
 
             <VerticalStackLayout x:Name="SavedColorsSection" Spacing="6">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -71,7 +86,19 @@
                                  Clicked="OnSaveColorClicked" />
                 </Grid>
                 <FlexLayout x:Name="SwatchLayout" Direction="Row" Wrap="Wrap"
-                            JustifyContent="Start" AlignItems="Center" />
+                            JustifyContent="Start" AlignItems="Center">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:ColorSwatchItem">
+                            <Button Style="{StaticResource ColorPickerSwatchStyle}"
+                                    BackgroundColor="{Binding BackgroundColor}"
+                                    BorderWidth="{Binding BorderWidth}"
+                                    BorderColor="{Binding BorderColor}"
+                                    AutomationId="{Binding AutomationId}"
+                                    CommandParameter="{Binding Color}"
+                                    Clicked="OnPaletteSwatchClicked" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
             </VerticalStackLayout>
         </VerticalStackLayout>
     </Border>

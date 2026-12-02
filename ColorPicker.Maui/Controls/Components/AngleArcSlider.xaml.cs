@@ -1,6 +1,7 @@
+using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 /// <summary>
 /// A compact rotary angle control for setting a gradient's direction.
@@ -64,13 +65,11 @@ public partial class AngleArcSlider : ContentView
 
     private void UpdateFromTouch(TouchEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
-
-        if (touches.Length == 0 || ArcCanvas.Width <= 0 || ArcCanvas.Height <= 0) return;
+        if (!e.TryGetFirstTouch(out PointF touch) || ArcCanvas.Width <= 0 || ArcCanvas.Height <= 0) return;
 
         Point center = new Point(ArcCanvas.Width / 2, ArcCanvas.Height / 2);
-        double deltaX = touches[0].X - center.X;
-        double deltaY = touches[0].Y - center.Y;
+        double deltaX = touch.X - center.X;
+        double deltaY = touch.Y - center.Y;
 
         if (Math.Sqrt(deltaX * deltaX + deltaY * deltaY) < 14) return;
 
@@ -86,7 +85,7 @@ public partial class AngleArcSlider : ContentView
 
         drawable.SetValue((float)degrees);
         UpdateLabel();
-        ArcCanvas.Invalidate();
+        ArcCanvas?.Invalidate();
         ValueChanged?.Invoke((float)degrees);
     }
 }

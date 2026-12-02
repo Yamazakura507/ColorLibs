@@ -1,4 +1,4 @@
-﻿using ColorCoreLib.Models;
+using ColorCoreLib.Models;
 using ColorPicker.Maui.Enums;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
@@ -14,7 +14,18 @@ namespace ColorPicker.Maui.Services.Drawables
         private Color markerBorder = Colors.Gray;
         private Color checkerLight = Colors.White;
         private Color checkerDark = Colors.LightGray;
-        private LinearGradientPaint ramp = null!;
+        private readonly LinearGradientPaint ramp = new(
+            [
+                new PaintGradientStop(0, Colors.Black),
+                new PaintGradientStop(1, Colors.White)
+            ],
+            new Point(0, 0), new Point(1, 0));
+        private bool hasRamp;
+        private ColorChannelKind rampChannel;
+        private ColorRgba rampColor;
+        private PathF? checkerLightPath;
+        private PathF? checkerDarkPath;
+        private RectF checkerBounds;
 
         public void SetState(ColorChannelKind currentChannel, ColorRgba selectedColor)
         {
@@ -26,6 +37,8 @@ namespace ColorPicker.Maui.Services.Drawables
             markerBorder = ColorPickerColors.Get(ColorPickerColorKeys.TrackOutlineDark);
             checkerLight = ColorPickerColors.Get(ColorPickerColorKeys.CheckerLight);
             checkerDark = ColorPickerColors.Get(ColorPickerColorKeys.CheckerDark);
+
+            if (hasRamp && channel == rampChannel && !RampInputsChanged(channel, selectedColor, rampColor)) return;
 
             Color first;
             Color last;
@@ -50,7 +63,53 @@ namespace ColorPicker.Maui.Services.Drawables
                     break;
             }
 
-            ramp = new LinearGradientPaint([new PaintGradientStop(0, first), new PaintGradientStop(1, last)], new Point(0, 0), new Point(1, 0));
+            if (!hasRamp) hasRamp = true;
+
+            PaintGradientStop[] stops = ramp.GradientStops;
+            stops[0].Color = first;
+            stops[1].Color = last;
+
+            rampChannel = channel;
+            rampColor = selectedColor;
+        }
+
+        private static bool RampInputsChanged(ColorChannelKind channel, ColorRgba current, ColorRgba previous) => channel switch
+        {
+            ColorChannelKind.Red => current.G != previous.G || current.B != previous.B,
+            ColorChannelKind.Green => current.R != previous.R || current.B != previous.B,
+            ColorChannelKind.Blue => current.R != previous.R || current.G != previous.G,
+            _ => current.R != previous.R || current.G != previous.G || current.B != previous.B
+        };
+
+        private void EnsureCheckerPaths(RectF track)
+        {
+            if (checkerLightPath is not null && checkerBounds.Equals(track)) return;
+
+            checkerLightPath?.Dispose();
+            checkerDarkPath?.Dispose();
+
+            checkerLightPath = new PathF();
+            checkerDarkPath = new PathF();
+            checkerBounds = track;
+
+            const int columns = 20;
+            const int rows = 2;
+            float cellWidth = track.Width / columns;
+            float cellHeight = track.Height / rows;
+
+            for (int row = 0; row < rows; row++)
+            {
+                for (int column = 0; column < columns; column++)
+                {
+                    PathF target = (row + column) % 2 == 0 ? checkerLightPath : checkerDarkPath;
+
+                    target.AppendRectangle(new RectF(
+                        track.Left + column * cellWidth,
+                        track.Top + row * cellHeight,
+                        cellWidth + 0.4f,
+                        cellHeight + 0.4f));
+                }
+            }
         }
 
         public void Draw(ICanvas canvas, RectF dirtyRect)
@@ -61,20 +120,15 @@ namespace ColorPicker.Maui.Services.Drawables
 
             if (channel == ColorChannelKind.Alpha)
             {
-                const int columns = 20;
-                const int rows = 2;
-                float cellWidth = track.Width / columns;
-                float cellHeight = track.Height / rows;
+                EnsureCheckerPaths(track);
 
-                for (int row = 0; row < rows; row++)
-                {
-                    for (int column = 0; column < columns; column++)
-                    {
-                        canvas.FillColor = (row + column) % 2 == 0 ? checkerLight : checkerDark;
-                        canvas.FillRectangle(track.Left + column * cellWidth, track.Top + row * cellHeight,
-                            cellWidth + 0.4f, cellHeight + 0.4f);
-                    }
-                }
+                canvas.FillColor = checkerLight;
+
+                canvas.FillPath(checkerLightPath!, WindingMode.NonZero);
+
+                canvas.FillColor = checkerDark;
+
+                canvas.FillPath(checkerDarkPath!, WindingMode.NonZero);
             }
 
             canvas.SetFillPaint(ramp, track);

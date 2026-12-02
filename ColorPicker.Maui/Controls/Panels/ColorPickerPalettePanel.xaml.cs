@@ -2,11 +2,12 @@ using ColorCoreLib.Enums;
 using ColorCoreLib.Extensions;
 using ColorCoreLib.Models;
 using ColorCoreLib.Services;
-using ColorPicker.Maui.Services;
+using System.Collections.ObjectModel;
 using ColorPicker.Maui.Resources.ExtensionResources;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
+using ColorPicker.Maui.Models.Harmony;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Panels;
 
 /// <summary>
 /// Designer-oriented color-harmony palette with icon-based scheme selection,
@@ -20,8 +21,13 @@ public partial class ColorPickerPalettePanel : ContentView
     private int editingSwatchIndex = -1;
     private ColorRgba[] currentPalette = [];
     private readonly Dictionary<int, ColorRgba> swatchOverrides = [];
+    private readonly ObservableCollection<HarmonyChoiceItem> harmonyChoices = [];
+    private readonly ObservableCollection<HarmonySwatchItem> harmonySwatches = [];
+    private bool paletteNeedsRebuild;
     private IDispatcherTimer? holdTimer;
     private Button? pressedSwatch;
+    private int previousSwatchClickIndex = -1;
+    private DateTimeOffset previousSwatchClickAt;
 
     /// <summary>
     /// Raised after a swatch is chosen as the selected base color.
@@ -71,6 +77,9 @@ public partial class ColorPickerPalettePanel : ContentView
     public ColorPickerPalettePanel()
     {
         InitializeComponent();
+
+        BindableLayout.SetItemsSource(HarmonyChoices, harmonyChoices);
+        BindableLayout.SetItemsSource(HarmonySwatches, harmonySwatches);
         BuildHarmonyChoices();
 
         PaletteColorEditor.ColorChanged += OnPaletteColorEditorChanged;
@@ -80,40 +89,51 @@ public partial class ColorPickerPalettePanel : ContentView
 
     private void BuildHarmonyChoices()
     {
-        HarmonyChoices.Children.Clear();
-        AddHarmonyChoice(ColorPickerImageKeys.HarmonyComplementary, "Дополнительная", ColorHarmonyType.Complementary);
-        AddHarmonyChoice(ColorPickerImageKeys.HarmonyAnalogous, "Аналоговая", ColorHarmonyType.Analogous);
-        AddHarmonyChoice(ColorPickerImageKeys.HarmonyTriadic, "Триадная", ColorHarmonyType.Triadic);
-        AddHarmonyChoice(ColorPickerImageKeys.HarmonySplitComplementary, "Разделённо-дополнительная", ColorHarmonyType.SplitComplementary);
-        AddHarmonyChoice(ColorPickerImageKeys.HarmonyTetradic, "Тетрадная", ColorHarmonyType.Tetradic);
-        AddHarmonyChoice(ColorPickerImageKeys.HarmonyMonochromatic, "Монохроматическая", ColorHarmonyType.Monochromatic);
+        (string Key, string Description, ColorHarmonyType Type)[] choices =
+        [
+            (ColorPickerImageKeys.HarmonyComplementary, "Дополнительная", ColorHarmonyType.Complementary),
+            (ColorPickerImageKeys.HarmonyAnalogous, "Аналоговая", ColorHarmonyType.Analogous),
+            (ColorPickerImageKeys.HarmonyTriadic, "Триадная", ColorHarmonyType.Triadic),
+            (ColorPickerImageKeys.HarmonySplitComplementary, "Разделённо-дополнительная", ColorHarmonyType.SplitComplementary),
+            (ColorPickerImageKeys.HarmonyTetradic, "Тетрадная", ColorHarmonyType.Tetradic),
+            (ColorPickerImageKeys.HarmonyMonochromatic, "Монохроматическая", ColorHarmonyType.Monochromatic)
+        ];
+
+        for (int index = 0; index < choices.Length; index++)
+        {
+            (string Key, string Description, ColorHarmonyType Type) choice = choices[index];
+            bool selected = HarmonyType == choice.Type;
+            Color background = selected
+                ? ColorPickerColors.ForTheme(ColorPickerColorKeys.AccentSoftLight, ColorPickerColorKeys.AccentSoftDark)
+                : Colors.Transparent;
+            Color border = selected ? ColorPickerColors.Get(ColorPickerColorKeys.Accent) : Colors.Transparent;
+
+            if (index < harmonyChoices.Count)
+            {
+                harmonyChoices[index].BackgroundColor = background;
+                harmonyChoices[index].BorderColor = border;
+                harmonyChoices[index].BorderWidth = selected ? 1 : 0;
+            }
+            else
+            {
+                harmonyChoices.Add(new HarmonyChoiceItem(
+                    choice.Key, 
+                    choice.Description, 
+                    choice.Type,
+                    ColorPickerImages.Get(choice.Key), 
+                    background, 
+                    border, 
+                    selected ? 1 : 0));
+            }
+        }
+
+        while (harmonyChoices.Count > choices.Length)
+            harmonyChoices.RemoveAt(harmonyChoices.Count - 1);
     }
 
-    private void AddHarmonyChoice(string imageKey, string description, ColorHarmonyType type)
+    private void OnHarmonyChoiceClicked(object? sender, EventArgs e)
     {
-        Color? accent = ColorPickerColors.Get(ColorPickerColorKeys.Accent);
-        bool selected = HarmonyType == type;
-        ImageButton button = new ()
-        {
-            Source = ColorPickerImages.Get(imageKey),
-            WidthRequest = 34,
-            HeightRequest = 32,
-            MinimumWidthRequest = 34,
-            MinimumHeightRequest = 32,
-            Padding = 7,
-            Margin = new Thickness(0, 0, 4, 0),
-            CornerRadius = 8,
-            BackgroundColor = selected
-                ? ColorPickerColors.ForTheme(ColorPickerColorKeys.AccentSoftLight, ColorPickerColorKeys.AccentSoftDark)
-                : Colors.Transparent,
-            BorderColor = selected ? accent : Colors.Transparent,
-            BorderWidth = selected ? 1 : 0,
-            AutomationId = imageKey
-        };
-
-        SemanticProperties.SetDescription(button, description);
-        button.Clicked += (_, _) => SelectHarmony(type);
-        HarmonyChoices.Children.Add(button);
+        if (sender is ImageButton { BindingContext: HarmonyChoiceItem item }) SelectHarmony(item.HarmonyType);
     }
 
     private void SelectHarmony(ColorHarmonyType type)
@@ -131,15 +151,35 @@ public partial class ColorPickerPalettePanel : ContentView
     {
         ColorPickerPalettePanel control = (ColorPickerPalettePanel)bindable;
 
-        if (!control.isUpdating && newValue is ColorRgba)
+        if (control.isUpdating || newValue is not ColorRgba) return;
+
+        control.swatchOverrides.Clear();
+
+        if (!control.IsVisible)
         {
-            control.swatchOverrides.Clear();
-            control.RebuildPalette();
+            control.paletteNeedsRebuild = true;
+
+            return;
+        }
+
+        control.RebuildPalette();
+    }
+
+    protected override void OnPropertyChanged(string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+
+        if (propertyName == IsVisibleProperty.PropertyName && IsVisible && paletteNeedsRebuild)
+        {
+            paletteNeedsRebuild = false;
+
+            RebuildPalette();
         }
     }
 
     private void RebuildPalette()
     {
+        paletteNeedsRebuild = false;
         currentPalette = SelectedColor.GetHarmony(HarmonyType).ToArray();
 
         foreach (KeyValuePair<int, ColorRgba> pair in swatchOverrides)
@@ -147,38 +187,23 @@ public partial class ColorPickerPalettePanel : ContentView
             if (pair.Key >= 0 && pair.Key < currentPalette.Length) currentPalette[pair.Key] = pair.Value;
         }
 
-        HarmonySwatches.Children.Clear();
+        while (harmonySwatches.Count > currentPalette.Length) harmonySwatches.RemoveAt(harmonySwatches.Count - 1);
+
+        while (harmonySwatches.Count < currentPalette.Length) harmonySwatches.Add(new HarmonySwatchItem());
 
         for (int index = 0; index < currentPalette.Length; index++)
         {
             ColorRgba color = currentPalette[index];
-            Button swatch = new ()
-            {
-                WidthRequest = 43,
-                HeightRequest = 43,
-                MinimumWidthRequest = 43,
-                MinimumHeightRequest = 43,
-                Padding = 0,
-                CornerRadius = 13,
-                BackgroundColor = new Color(color.R, color.G, color.B, color.A),
-                BorderWidth = color == SelectedColor ? 3 : 1,
-                BorderColor = color == SelectedColor
-                    ? ColorPickerColors.Get(ColorPickerColorKeys.Accent)
-                    : ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark),
-                AutomationId = $"HarmonyColor{index + 1}_{color.ToHex(true)}",
-                CommandParameter = color
-            };
-
-            swatch.Clicked += OnSwatchClicked;
-            swatch.Pressed += OnSwatchPressed;
-            swatch.Released += OnSwatchReleased;
-
-            TapGestureRecognizer secondaryTap = new () { Buttons = ButtonsMask.Secondary };
-            secondaryTap.Tapped += (_, _) => ShowPaletteColorPopup(color, swatch);
-
-            swatch.GestureRecognizers.Add(secondaryTap);
-            SemanticProperties.SetDescription(swatch, $"Цвет {index + 1}. Нажмите для выбора, удерживайте или нажмите правой кнопкой для изменения.");
-            HarmonySwatches.Children.Add(swatch);
+            bool selected = color == SelectedColor;
+            HarmonySwatchItem item = harmonySwatches[index];
+            item.Color = color;
+            item.BackgroundColor = new Color(color.R, color.G, color.B, color.A);
+            item.BorderColor = selected
+                ? ColorPickerColors.Get(ColorPickerColorKeys.Accent)
+                : ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark);
+            item.BorderWidth = selected ? 3 : 1;
+            item.AutomationId = $"HarmonyColor{index + 1}_{color.ToHex(true)}";
+            item.Description = $"Цвет {index + 1}. Нажмите для выбора; удерживайте, нажмите дважды или нажмите правой кнопкой для изменения.";
         }
 
         SchemeDescription.Text = HarmonyType switch
@@ -199,16 +224,36 @@ public partial class ColorPickerPalettePanel : ContentView
 
     private void OnSwatchClicked(object? sender, EventArgs e)
     {
-        StopHoldTimer();
-
         if (longPressTriggered)
         {
             longPressTriggered = false;
+            previousSwatchClickIndex = -1;
+            previousSwatchClickAt = default;
+
+            return;
+        }
+        if (sender is not Button { CommandParameter: ColorRgba color } button) return;
+
+        int swatchIndex = HarmonySwatches.Children.IndexOf(button);
+
+        if (swatchIndex < 0) return;
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        if (previousSwatchClickIndex == swatchIndex &&
+            previousSwatchClickAt != default &&
+            now - previousSwatchClickAt <= TimeSpan.FromMilliseconds(500))
+        {
+            previousSwatchClickIndex = -1;
+            previousSwatchClickAt = default;
+
+            ShowPaletteColorPopup(color, button);
 
             return;
         }
 
-        if (sender is not Button { CommandParameter: ColorRgba color }) return;
+        previousSwatchClickIndex = swatchIndex;
+        previousSwatchClickAt = now;
 
         swatchOverrides.Clear();
 
@@ -219,14 +264,30 @@ public partial class ColorPickerPalettePanel : ContentView
         isUpdating = false;
 
         RebuildPalette();
+
         SelectedColorChanged?.Invoke(color);
+    }
+
+    private void OnSwatchSecondaryTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is TapGestureRecognizer { Parent: Button { CommandParameter: ColorRgba color } button }) ShowPaletteColorPopup(color, button);
     }
 
     private void OnSwatchPressed(object? sender, EventArgs e)
     {
-        StopHoldTimer();
+        if (sender is Button button) StartSwatchHold(button);
+    }
 
-        if (sender is not Button button) return;
+    private void OnSwatchPointerPressed(object? sender, PointerEventArgs e)
+    {
+        if (sender is Button button) StartSwatchHold(button);
+    }
+
+    private void StartSwatchHold(Button button)
+    {
+        if (ReferenceEquals(pressedSwatch, button) && holdTimer is not null) return;
+
+        StopHoldTimer();
 
         pressedSwatch = button;
         holdTimer = Dispatcher.CreateTimer();
@@ -239,6 +300,8 @@ public partial class ColorPickerPalettePanel : ContentView
 
     private void OnSwatchReleased(object? sender, EventArgs e) => StopHoldTimer();
 
+    private void OnSwatchPointerReleased(object? sender, PointerEventArgs e) => StopHoldTimer();
+
     private void OnSwatchHoldTimerTick(object? sender, EventArgs e)
     {
         StopHoldTimer();
@@ -246,19 +309,20 @@ public partial class ColorPickerPalettePanel : ContentView
         if (pressedSwatch is not Button { CommandParameter: ColorRgba color } button) return;
 
         longPressTriggered = true;
+        previousSwatchClickIndex = -1;
+        previousSwatchClickAt = default;
 
         ShowPaletteColorPopup(color, button);
     }
 
     private void StopHoldTimer()
     {
-        if (holdTimer is not null)
-        {
-            holdTimer.Stop();
+        if (holdTimer is null) return;
 
-            holdTimer.Tick -= OnSwatchHoldTimerTick;
-            holdTimer = null;
-        }
+        holdTimer.Stop();
+
+        holdTimer.Tick -= OnSwatchHoldTimerTick;
+        holdTimer = null;
     }
 
     private void ShowPaletteColorPopup(ColorRgba color, Button button)

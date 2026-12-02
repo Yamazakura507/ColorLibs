@@ -1,4 +1,4 @@
-﻿using ColorCoreLib.Models;
+using ColorCoreLib.Models;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables

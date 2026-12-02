@@ -31,6 +31,11 @@ public sealed class HardwareCapabilitiesService : IDisposable
     public IReadOnlyList<IColorComputeAccelerator> Accelerators => accelerators;
 
     /// <summary>
+    /// Gets the CPU parallelism limit without probing display adapters or compute devices.
+    /// </summary>
+    public int RecommendedParallelism => Math.Max(1, Environment.ProcessorCount - 1);
+
+    /// <summary>
     /// Disposes registered compute providers that own native graphics devices.
     /// </summary>
     public void Dispose()
@@ -44,7 +49,7 @@ public sealed class HardwareCapabilitiesService : IDisposable
     public static IReadOnlyList<IColorComputeAccelerator> CreateDefaultAccelerators()
     {
         #if WINDOWS
-        DirectX12GpuColorAccelerator directX = DirectX12GpuColorAccelerator.TryCreate();
+        DirectX12GpuColorAccelerator? directX = DirectX12GpuColorAccelerator.TryCreate();
 
         return directX is null ? [] : [directX];
         #else

@@ -2,7 +2,9 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.IconToggleView"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Components"
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.IconToggleView"
+    x:DataType="controls:IconToggleView"
     x:Name="Root">
     <Border x:Name="ToggleBorder" Padding="10,6" StrokeThickness="1"
             Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"

@@ -1,4 +1,4 @@
-﻿using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
+using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables
 {

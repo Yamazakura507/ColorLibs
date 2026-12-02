@@ -2,10 +2,11 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Panels"
+    xmlns:models="clr-namespace:ColorPicker.Maui.Models.Harmony"
     xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
     xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerPalettePanel">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Panels.ColorPickerPalettePanel">
     <ContentView.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -31,12 +32,49 @@
                 </Grid>
 
                 <FlexLayout x:Name="HarmonyChoices" Direction="Row" Wrap="Wrap"
-                            JustifyContent="Start" AlignItems="Center" />
+                            JustifyContent="Start" AlignItems="Center">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:HarmonyChoiceItem">
+                            <ImageButton Source="{Binding IconSource}"
+                                         WidthRequest="34" HeightRequest="32"
+                                         MinimumWidthRequest="34" MinimumHeightRequest="32"
+                                         Padding="7" Margin="0,0,4,0" CornerRadius="8"
+                                         BackgroundColor="{Binding BackgroundColor}"
+                                         BorderColor="{Binding BorderColor}" BorderWidth="{Binding BorderWidth}"
+                                         AutomationId="{Binding AutomationId}"
+                                         SemanticProperties.Description="{Binding Description}"
+                                         Clicked="OnHarmonyChoiceClicked" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
 
                 <FlexLayout x:Name="HarmonySwatches"
                             Direction="Row" Wrap="Wrap"
                             JustifyContent="SpaceBetween"
-                            AlignItems="Center" />
+                            AlignItems="Center">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:HarmonySwatchItem">
+                            <Button WidthRequest="43" HeightRequest="43"
+                                    MinimumWidthRequest="43" MinimumHeightRequest="43"
+                                    Padding="0" CornerRadius="13"
+                                    BackgroundColor="{Binding BackgroundColor}"
+                                    BorderWidth="{Binding BorderWidth}"
+                                    BorderColor="{Binding BorderColor}"
+                                    AutomationId="{Binding AutomationId}"
+                                    CommandParameter="{Binding Color}"
+                                    SemanticProperties.Description="{Binding Description}"
+                                    Clicked="OnSwatchClicked"
+                                    Pressed="OnSwatchPressed" Released="OnSwatchReleased">
+                                <Button.GestureRecognizers>
+                                    <PointerGestureRecognizer PointerPressed="OnSwatchPointerPressed"
+                                                              PointerReleased="OnSwatchPointerReleased"
+                                                              PointerExited="OnSwatchPointerReleased" />
+                                    <TapGestureRecognizer Buttons="Secondary" Tapped="OnSwatchSecondaryTapped" />
+                                </Button.GestureRecognizers>
+                            </Button>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
 
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <Label x:Name="SelectedPaletteLabel" Text="5 цветов"

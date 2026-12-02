@@ -2,12 +2,14 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.AngleArcSlider"
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.AngleArcSlider"
     x:Name="Root"
     WidthRequest="104"
     HeightRequest="104">
     <Grid>
         <GraphicsView x:Name="ArcCanvas"
+                      AutomationId="GradientAngleCanvas"
+                      SemanticProperties.Description="Угол градиента. Перетаскивайте маркер по окружности."
                       StartInteraction="OnStartInteraction"
                       DragInteraction="OnDragInteraction" />
         <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center"

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using ColorAnalysisLib.Extensions;
 using ColorAnalysisLib.Exceptions;
+using ColorAnalysisLib.Services;
 using ColorCoreLib.Models;
 #if WINDOWS
 using System.Drawing;
@@ -16,13 +17,13 @@ namespace ColorAnalysisLib.Models;
 /// <summary>
 /// Extracts or derives color palettes and gradients from media files, URLs and arbitrary data.
 /// </summary>
-public sealed class ColorAnalyzer
+public sealed class ColorAnalyzer : IDisposable
 {
     private static readonly HashSet<string> ImageExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff"];
     private static readonly HashSet<string> VideoExtensions = [".mp4", ".mkv", ".mov", ".avi", ".webm", ".wmv", ".m4v"];
     private static readonly HashSet<string> AudioExtensions = [".mp3", ".wav", ".flac", ".aac", ".m4a", ".ogg", ".opus", ".wma"];
     private readonly FfmpegMediaDecoder mediaDecoder;
-    private readonly HttpClient httpClient;
+    private readonly RemoteMediaDownloader remoteMediaDownloader;
 
     /// <summary>
     /// Creates an analyzer with optional custom FFmpeg and HTTP services.
@@ -30,13 +31,18 @@ public sealed class ColorAnalyzer
     public ColorAnalyzer(FfmpegMediaDecoder? mediaDecoder = null, HttpClient? httpClient = null)
     {
         this.mediaDecoder = mediaDecoder ?? new FfmpegMediaDecoder();
-        this.httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        remoteMediaDownloader = new RemoteMediaDownloader(httpClient);
     }
 
     /// <summary>
     /// Gets the media decoder used for local and downloaded video/audio sources.
     /// </summary>
     public FfmpegMediaDecoder MediaDecoder => mediaDecoder;
+
+    /// <summary>
+    /// Releases the internally-created HttpClient. A client supplied by the caller remains caller-owned.
+    /// </summary>
+    public void Dispose() => remoteMediaDownloader.Dispose();
 
     /// <summary>
     /// Analyzes a local image, video, audio file, Wallpaper Engine directory or arbitrary byte file.
@@ -227,67 +233,36 @@ public sealed class ColorAnalyzer
     /// Downloads and analyzes a direct media URL or delegates YouTube URLs to the YouTube analyzer.
     /// </summary>
     public async Task<ColorAnalysisResult> AnalyzeUrlAsync(
-        string url, 
+        string url,
         bool treatAsAudio = false,
-        int desiredColors = 8, 
+        int desiredColors = 8,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
 
-        if (url.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) ||
-            url.Contains("youtu.be", StringComparison.OrdinalIgnoreCase)) return await AnalyzeYouTubeAsync(url, treatAsAudio, desiredColors, cancellationToken);
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
+            throw new ArgumentException("Поддерживаются только абсолютные HTTP- и HTTPS-адреса.", nameof(url));
 
-        string? temp = null;
+        if (IsYouTubeHost(uri.Host)) return await AnalyzeYouTubeAsync(url, treatAsAudio, desiredColors, cancellationToken);
 
-        try
-        {
-            Uri uri = new (url, UriKind.Absolute);
-            using HttpResponseMessage response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            
-            response.EnsureSuccessStatusCode();
+        using DownloadedMediaFile media = await remoteMediaDownloader.DownloadAsync(url, treatAsAudio, cancellationToken);
 
-            string contentType = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant() ?? "";
-            string extension = Path.GetExtension(uri.AbsolutePath);
+        if (treatAsAudio || media.ContentType.StartsWith("audio/", StringComparison.Ordinal))
+            return await AnalyzeAudioAsync(media.Path, desiredColors, cancellationToken);
 
-            if (string.IsNullOrWhiteSpace(extension) || extension.Length > 10)
-            {
-                string? dispositionName = 
-                    response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName;
-                extension = Path.GetExtension(dispositionName ?? "");
-            }
-            if (string.IsNullOrWhiteSpace(extension))
-            {
-                extension = contentType switch
-                {
-                    "video/mp4" => ".mp4", "video/webm" => ".webm", "video/quicktime" => ".mov",
-                    "audio/mpeg" => ".mp3", "audio/wav" or "audio/x-wav" => ".wav",
-                    "audio/flac" => ".flac", "audio/ogg" => ".ogg", "audio/mp4" => ".m4a",
-                    "image/png" => ".png", "image/jpeg" => ".jpg", "image/webp" => ".webp",
-                    _ => ".bin"
-                };
-            }
+        if (media.ContentType.StartsWith("video/", StringComparison.Ordinal))
+            return await AnalyzeVideoAsync(media.Path, desiredColors, cancellationToken: cancellationToken);
 
-            temp = Path.Combine(Path.GetTempPath(), $"ikp-download-{Guid.NewGuid():N}" + (treatAsAudio ? ".media" : extension));
+        if (media.ContentType.StartsWith("image/", StringComparison.Ordinal))
+            return await AnalyzeImageAsync(media.Path, desiredColors, cancellationToken);
 
-            await using (var output = File.Create(temp)) await response.Content.CopyToAsync(output, cancellationToken);
-
-            if (treatAsAudio || contentType.StartsWith("audio/", StringComparison.Ordinal)) return await AnalyzeAudioAsync(temp, desiredColors, cancellationToken);
-            if (contentType.StartsWith("video/", StringComparison.Ordinal)) return await AnalyzeVideoAsync(temp, desiredColors, cancellationToken: cancellationToken);
-            if (contentType.StartsWith("image/", StringComparison.Ordinal)) return await AnalyzeImageAsync(temp, desiredColors, cancellationToken);
-            
-            return await AnalyzeFileAsync(temp, desiredColors, cancellationToken);
-        }
-        finally
-        {
-            if (temp is not null) 
-            { 
-                try 
-                { 
-                    File.Delete(temp); 
-                } catch { } 
-            }
-        }
+        return await AnalyzeFileAsync(media.Path, desiredColors, cancellationToken);
     }
+
+    private static bool IsYouTubeHost(string host) =>
+        host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+        host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) ||
+        host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase);
 
 #if WINDOWS
     /// <summary>
@@ -369,11 +344,14 @@ public sealed class ColorAnalyzer
             if (ImageExtensions.Contains(ext)) return await AnalyzeImageAsync(path, desiredColors, cancellationToken);
             if (ext == ".pkg") throw new NotSupportedException("Формат scene.pkg Wallpaper Engine является архивом сцены. Для него нужен разбор внутреннего формата или кадр, экспортированный из Wallpaper Engine.");
         }
+
         if (!Directory.Exists(path)) throw new FileNotFoundException("Путь к обоям или каталогу Wallpaper Engine не найден.", path);
+
         string? candidate = Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
             .Where(p => VideoExtensions.Contains(Path.GetExtension(p).ToLowerInvariant()) || ImageExtensions.Contains(Path.GetExtension(p).ToLowerInvariant()))
             .OrderBy(p => VideoExtensions.Contains(Path.GetExtension(p).ToLowerInvariant()) ? 0 : 1)
             .FirstOrDefault();
+
         if (candidate is null) throw new NotSupportedException("В каталоге не найден доступный видео- или графический ресурс. Сценические/веб-обои Wallpaper Engine требуют экспорта кадра либо отдельного адаптера движка.");
         
         return await AnalyzeFileAsync(candidate, desiredColors, cancellationToken);

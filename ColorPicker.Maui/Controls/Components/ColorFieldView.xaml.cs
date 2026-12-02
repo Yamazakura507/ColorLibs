@@ -1,8 +1,9 @@
 using ColorCoreLib.Models;
+using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 /// <summary>
 /// HSV saturation/value plane with cached gradient paints and a movable selection ring.
@@ -13,6 +14,7 @@ public partial class ColorFieldView : ContentView
     private bool isUpdating;
 
     public event Action<ColorRgba>? ColorChanged;
+    public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
     public ColorRgba SelectedColor
     {
@@ -54,11 +56,8 @@ public partial class ColorFieldView : ContentView
 
     private void UpdateFromTouch(TouchEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
+        if (!e.TryGetFirstTouch(out PointF point) || FieldCanvas.Width <= 0 || FieldCanvas.Height <= 0) return;
 
-        if (touches.Length == 0 || FieldCanvas.Width <= 0 || FieldCanvas.Height <= 0) return;
-
-        PointF point = touches[0];
         float saturation = Math.Clamp((float)(point.X / FieldCanvas.Width), 0f, 1f);
         float value = 1f - Math.Clamp((float)(point.Y / FieldCanvas.Height), 0f, 1f);
         ColorRgba color = ColorRgba.FromHsv(drawable.Hue, saturation, value, SelectedColor.A);
@@ -70,7 +69,8 @@ public partial class ColorFieldView : ContentView
         isUpdating = false;
 
         drawable.SetSelection(drawable.Hue, saturation, value);
-        FieldCanvas.Invalidate();
+        FieldCanvas?.Invalidate();
         ColorChanged?.Invoke(color);
+        ColorChangedFromControl?.Invoke(color, this);
     } 
 }

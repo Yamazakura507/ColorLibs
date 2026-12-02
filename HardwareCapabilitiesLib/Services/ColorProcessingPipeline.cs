@@ -9,11 +9,12 @@ namespace HardwareCapabilitiesLib.Services;
 /// Selects a real hardware compute provider for large compatible batches and falls back
 /// to the parallel CPU implementation whenever the batch is too small or GPU execution fails.
 /// </summary>
-public sealed class ColorProcessingPipeline
+public sealed class ColorProcessingPipeline : IDisposable
 {
     private const int MinimumGpuBatchSize = 2048;
     private readonly HardwareCapabilitiesService hardware;
     private readonly IReadOnlyList<IColorComputeAccelerator> accelerators;
+    private readonly bool ownsHardwareService;
 
     /// <summary>
     /// Creates a pipeline with automatic Direct3D 12 discovery on Windows.
@@ -22,6 +23,7 @@ public sealed class ColorProcessingPipeline
         HardwareCapabilitiesService? hardware = null,
         IEnumerable<IColorComputeAccelerator>? accelerators = null)
     {
+        ownsHardwareService = hardware is null && accelerators is null;
         IEnumerable<IColorComputeAccelerator> registered = accelerators ?? hardware?.Accelerators ?? HardwareCapabilitiesService.CreateDefaultAccelerators();
         this.accelerators = registered.Where(accelerator => accelerator.IsAvailable).ToArray();
         this.hardware = hardware ?? new HardwareCapabilitiesService(this.accelerators);
@@ -31,6 +33,15 @@ public sealed class ColorProcessingPipeline
     /// Gets the first currently available compute backend.
     /// </summary>
     public ProcessingBackend ActiveBackend => accelerators.Any(accelerator => accelerator.IsAvailable) ? ProcessingBackend.Gpu : ProcessingBackend.Cpu;
+
+    /// <summary>
+    /// Releases the internally-created hardware service and its owned compute provider.
+    /// Services and accelerators supplied by the caller remain caller-owned.
+    /// </summary>
+    public void Dispose()
+    {
+        if (ownsHardwareService) hardware.Dispose();
+    }
 
     /// <summary>
     /// Gets the backend recommended for a specific batch and effect configuration.
@@ -69,7 +80,7 @@ public sealed class ColorProcessingPipeline
 
         ColorRgba[] input = colors.ToArray();
         ColorRgba[] output = new ColorRgba[input.Length];
-        int parallelism = hardware.GetReport().RecommendedParallelism;
+        int parallelism = hardware.RecommendedParallelism;
 
         await Task.Run(() => Parallel.For(0, input.Length,
             new ParallelOptions

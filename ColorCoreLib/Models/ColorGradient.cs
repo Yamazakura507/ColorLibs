@@ -56,7 +56,8 @@ public sealed record ColorGradient
 
     /// <summary>
     /// Sorts stops, clamps offsets and center coordinates, supplies endpoint stops,
-    /// and ensures at least two stop entries.
+    /// and ensures at least two entries. Empty input becomes black-to-white. A single
+    /// input stop retains its offset and color; missing endpoints extend that color.
     /// </summary>
     public ColorGradient Normalize()
     {

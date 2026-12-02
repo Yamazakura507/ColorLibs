@@ -1,8 +1,9 @@
 using ColorCoreLib.Models;
+using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
 using CoreGradientStop = ColorCoreLib.Models.GradientStop;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 /// <summary>
 /// A live two-dimensional gradient preview with draggable center and radius handles.
@@ -13,6 +14,8 @@ public partial class GradientGeometryView : ContentView
     private bool isUpdating;
     private bool draggingCenter;
     private bool draggingRadius;
+    private IDispatcherTimer? refreshTimer;
+    private ColorGradient? pendingGradient;
 
     /// <summary>
     /// Raised when the geometric handles alter the gradient.
@@ -80,6 +83,11 @@ public partial class GradientGeometryView : ContentView
     {
         InitializeComponent();
 
+        refreshTimer = Dispatcher.CreateTimer();
+        refreshTimer.Interval = TimeSpan.FromMilliseconds(16);
+        refreshTimer.IsRepeating = false;
+        refreshTimer.Tick += OnRefreshTimerTick;
+
         GeometryCanvas.Drawable = drawable;
 
         drawable.SetGradient(SelectedGradient, CanMoveCenter, CanAdjustRadius);
@@ -110,17 +118,26 @@ public partial class GradientGeometryView : ContentView
 
     private void RefreshGradient(ColorGradient gradient)
     {
+        pendingGradient = gradient;
+
+        if (refreshTimer is not null && !refreshTimer.IsRunning) refreshTimer.Start();
+    }
+
+    private void OnRefreshTimerTick(object? sender, EventArgs e)
+    {
+        refreshTimer?.Stop();
+
+        if (pendingGradient is not ColorGradient gradient) return;
+
+        pendingGradient = null;
         drawable.SetGradient(gradient, CanMoveCenter, CanAdjustRadius);
         GeometryCanvas?.Invalidate();
     }
 
     private void OnStartInteraction(object? sender, TouchEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
+        if (!e.TryGetFirstTouch(out PointF point) || GeometryCanvas.Width <= 0 || GeometryCanvas.Height <= 0) return;
 
-        if (touches.Length == 0 || GeometryCanvas.Width <= 0 || GeometryCanvas.Height <= 0) return;
-
-        PointF point = touches[0];
         double size = Math.Min(GeometryCanvas.Width, GeometryCanvas.Height);
         double centerX = SelectedGradient.CenterX * GeometryCanvas.Width;
         double centerY = SelectedGradient.CenterY * GeometryCanvas.Height;
@@ -136,11 +153,9 @@ public partial class GradientGeometryView : ContentView
 
     private void OnDragInteraction(object? sender, TouchEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
+        if (!draggingCenter && !draggingRadius || !e.TryGetFirstTouch(out PointF point)) return;
 
-        if (touches.Length == 0 || (!draggingCenter && !draggingRadius)) return;
-
-        UpdateFromPoint(touches[0].X, touches[0].Y);
+        UpdateFromPoint(point.X, point.Y);
     }
 
     private void UpdateFromPoint(double x, double y)

@@ -2,9 +2,11 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorFieldView">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.ColorFieldView">
     <GraphicsView
         x:Name="FieldCanvas"
+        AutomationId="ColorFieldCanvas"
+        SemanticProperties.Description="Поле насыщенности и яркости HSV. Перетаскивайте маркер для выбора цвета."
         HeightRequest="184"
         HorizontalOptions="Fill"
         StartInteraction="OnStartInteraction"

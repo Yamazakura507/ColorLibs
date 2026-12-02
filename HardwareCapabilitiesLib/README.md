@@ -2,4 +2,25 @@
 
 Сервис собирает доступные системные характеристики, число логических CPU, оценку доступной памяти и перечень дисплейных адаптеров Windows. По ним выдаётся рекомендуемый профиль качества и лимит изображения.
 
-Обнаружение адаптера дисплея не тождественно обнаружению доступного compute API. Встроенный конвейер сейчас гарантированно использует CPU и параллельную обработку. Для фактического GPU compute можно зарегистрировать реализацию IColorComputeAccelerator (например, на базе DirectCompute, CUDA, OpenCL или ComputeSharp под Windows). После регистрации ColorProcessingPipeline направляет пакетную обработку через неё. В отчёте отдельно показываются GpuDetected и GpuComputeAvailable; не объявляется фиктивное использование видеокарты.
+## Вычислительные backend
+
+- Для обычного `net10.0` используется параллельный CPU pipeline.
+- Для `net10.0-windows10.0.19041.0` `HardwareCapabilitiesService.CreateDefaultAccelerators()` автоматически пытается создать аппаратный Direct3D 12 compute backend на базе ComputeSharp.
+- На Android и других target frameworks, для которых Windows backend не включается, используется CPU fallback.
+- `ColorProcessingPipeline` направляет совместимые пакеты от 2048 цветов на аппаратный backend; маленькие пакеты обрабатываются CPU, поскольку стоимость передачи данных и dispatch может оказаться выше вычислений.
+- При отказе/потере GPU-устройства операция повторяется на CPU.
+
+Обнаружение дисплейного адаптера не тождественно доступности вычислений: `GpuDetected` и `GpuComputeAvailable` в отчёте имеют разный смысл. WARP/software fallback не считается аппаратным ускорением.
+
+## Владение ресурсами
+
+`DirectX12GpuColorAccelerator` владеет нативным `GraphicsDevice` и реализует `IDisposable`. Если `ColorProcessingPipeline` самостоятельно создаёт аппаратный сервис, сам pipeline освобождает его при `Dispose()`. Сервисы и accelerator, переданные вызывающим кодом в конструктор, остаются собственностью вызывающего кода.
+
+Рекомендуемый шаблон:
+
+```csharp
+using var pipeline = new ColorProcessingPipeline();
+ColorRgba[] result = await pipeline.ApplyAsync(colors, settings, cancellationToken);
+```
+
+`RecommendedParallelism` возвращает дешёвый лимит CPU-параллелизма и не запускает повторное обнаружение GPU/дисплейных адаптеров. Полный `HardwareCapabilitiesReport` собирается отдельно по запросу.

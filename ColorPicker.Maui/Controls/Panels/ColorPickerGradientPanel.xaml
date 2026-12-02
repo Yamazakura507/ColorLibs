@@ -2,10 +2,13 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Components"
+    xmlns:panels="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Panels"
+    xmlns:models="clr-namespace:ColorPicker.Maui.Models.Gradients"
+    xmlns:colors="clr-namespace:ColorPicker.Maui.Models.Colors"
     xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
     xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerGradientPanel">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Panels.ColorPickerGradientPanel">
 
     <ContentView.Resources>
         <ResourceDictionary>
@@ -38,18 +41,34 @@
                                  Clicked="OnSaveGradientClicked" />
                 </Grid>
 
-                <FlexLayout x:Name="GradientTypeChoices" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center" />
+                <FlexLayout x:Name="GradientTypeChoices" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:GradientTypeChoiceItem">
+                            <ImageButton Source="{Binding IconSource}"
+                                         WidthRequest="34" HeightRequest="32"
+                                         MinimumWidthRequest="34" MinimumHeightRequest="32"
+                                         Padding="7" Margin="0,0,4,0" CornerRadius="8"
+                                         BackgroundColor="{Binding BackgroundColor}"
+                                         BorderColor="{Binding BorderColor}" BorderWidth="{Binding BorderWidth}"
+                                         AutomationId="{Binding AutomationId}"
+                                         SemanticProperties.Description="{Binding Description}"
+                                         Clicked="OnGradientTypeChoiceClicked" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
 
                 
-                <GraphicsView x:Name="GradientStopCanvas" 
-                              HeightRequest="48" 
-                              HorizontalOptions="Fill"
-                                StartInteraction="OnStartInteraction"
-                                DragInteraction="OnDragInteraction"
-                                EndInteraction="OnEndInteraction">
+                <GraphicsView x:Name="GradientStopCanvas"
+                              AutomationId="GradientStopCanvas"
+                              SemanticProperties.Description="Полоса цветовых точек градиента. Перетаскивайте маркер для изменения положения точки."
+                              HeightRequest="48"
+                              HorizontalOptions="Fill">
                     <GraphicsView.GestureRecognizers>
+                        <PointerGestureRecognizer PointerPressed="OnGradientPointerPressed"
+                                                  PointerReleased="OnGradientPointerReleased"
+                                                  PointerExited="OnGradientPointerExited" />
+                        <PanGestureRecognizer PanUpdated="OnGradientPanUpdated" />
                         <TapGestureRecognizer Buttons="Secondary" Tapped="OnSecondaryTap" />
-                        <TapGestureRecognizer Buttons="Primary" NumberOfTapsRequired="2" Tapped="OnDoubleTap" />
                     </GraphicsView.GestureRecognizers>
                 </GraphicsView>
 
@@ -63,7 +82,21 @@
                 <VerticalStackLayout Spacing="4">
                     <Label Text="ИНТЕРПОЛЯЦИЯ ЦВЕТА" Style="{StaticResource ColorPickerMutedTextStyle}" />
                     <FlexLayout x:Name="InterpolationChoices" Direction="Row" Wrap="Wrap"
-                                JustifyContent="Start" AlignItems="Center" />
+                                JustifyContent="Start" AlignItems="Center">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:InterpolationChoiceItem">
+                                <ImageButton Source="{Binding IconSource}"
+                                             WidthRequest="34" HeightRequest="32"
+                                             MinimumWidthRequest="34" MinimumHeightRequest="32"
+                                             Padding="7" Margin="0,0,4,0" CornerRadius="8"
+                                             BackgroundColor="{Binding BackgroundColor}"
+                                             BorderColor="{Binding BorderColor}" BorderWidth="{Binding BorderWidth}"
+                                             AutomationId="{Binding AutomationId}"
+                                             SemanticProperties.Description="{Binding Description}"
+                                             Clicked="OnInterpolationChoiceClicked" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
                 </VerticalStackLayout>
 
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -80,13 +113,55 @@
                                          BackgroundColor="Transparent"
                                          Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Repeat}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                          ToolTipProperties.Text="Повтор градиента"
-                                         Clicked="OnRepeatClicked" />
+                                         Clicked="OnRepeatClicked">
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroupList>
+                                            <VisualStateGroup x:Name="ToggleStates">
+                                                <VisualState x:Name="Normal">
+                                                    <VisualState.Setters>
+                                                        <Setter Property="BackgroundColor" Value="Transparent" />
+                                                        <Setter Property="BorderColor" Value="Transparent" />
+                                                        <Setter Property="BorderWidth" Value="0" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                                <VisualState x:Name="Selected">
+                                                    <VisualState.Setters>
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                                        <Setter Property="BorderWidth" Value="1" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateGroupList>
+                                    </VisualStateManager.VisualStateGroups>
+                            </ImageButton>
                             <ImageButton x:Name="ReflectButton" WidthRequest="34" HeightRequest="32"
                                          Padding="7" CornerRadius="8"
                                          BackgroundColor="Transparent"
                                          Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Reflect}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                          ToolTipProperties.Text="Отражение градиента"
-                                         Clicked="OnReflectClicked" />
+                                         Clicked="OnReflectClicked">
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroupList>
+                                            <VisualStateGroup x:Name="ToggleStates">
+                                                <VisualState x:Name="Normal">
+                                                    <VisualState.Setters>
+                                                        <Setter Property="BackgroundColor" Value="Transparent" />
+                                                        <Setter Property="BorderColor" Value="Transparent" />
+                                                        <Setter Property="BorderWidth" Value="0" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                                <VisualState x:Name="Selected">
+                                                    <VisualState.Setters>
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                                        <Setter Property="BorderWidth" Value="1" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateGroupList>
+                                    </VisualStateManager.VisualStateGroups>
+                            </ImageButton>
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </Grid>
@@ -118,7 +193,7 @@
                                              VerticalItemSpacing="6" />
                         </CollectionView.ItemsLayout>
                         <CollectionView.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="models:GradientSwatchItem">
                                 <Border WidthRequest="68"
                                         HeightRequest="24"
                                         VerticalOptions="Center"
@@ -138,7 +213,20 @@
                     </CollectionView>
                 </VerticalStackLayout>
 
-                <FlexLayout x:Name="GradientPresetActions" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center" />
+                <FlexLayout x:Name="GradientPresetActions" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="colors:ColorPickerPresetActionItem">
+                            <ImageButton Source="{Binding IconSource}"
+                                         WidthRequest="34" HeightRequest="32"
+                                         MinimumWidthRequest="34" MinimumHeightRequest="32"
+                                         Padding="7" Margin="0,0,4,0" CornerRadius="8"
+                                         BackgroundColor="Transparent"
+                                         AutomationId="{Binding AutomationId}"
+                                         SemanticProperties.Description="{Binding Description}"
+                                         Clicked="OnGradientPresetActionClicked" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
 
                 <Label x:Name="GestureHint" Text="Перетащите маркер для изменения позиции. ПКМ или долгое нажатие — изменить цвет."
                        Style="{StaticResource ColorPickerMutedTextStyle}" FontSize="9" />
@@ -163,7 +251,7 @@
                                          ToolTipProperties.Text="Готово"
                                          Clicked="OnCloseColorPopup" />
                         </Grid>
-                        <controls:ColorPickerColorPanel x:Name="StopColorEditor" ShowSavedColors="False" />
+                        <panels:ColorPickerColorPanel x:Name="StopColorEditor" ShowSavedColors="False" />
                     </VerticalStackLayout>
                 </ScrollView>
             </Border>

@@ -13,6 +13,11 @@ namespace ColorAnalysisLib.Extensions;
 /// </summary>
 public static class ColorAnalysisExtensions
 {
+    private const int AudioFftSize = 2048;
+    private static readonly double[] AudioHannWindow = Enumerable.Range(0, AudioFftSize)
+        .Select(index => 0.5d - 0.5d * Math.Cos(2d * Math.PI * index / (AudioFftSize - 1)))
+        .ToArray();
+
     /// <summary>
     /// Calculates the arithmetic RGBA average of an analysis palette.
     /// </summary>
@@ -145,6 +150,7 @@ public static class ColorAnalysisExtensions
         ColorRgba[] palette = paletteWithCounts.Select(c => c.Color).ToArray();
 
         timer.Stop();
+
         return palette.CreateResult(
                 source,
                 "SkiaSharp pixel sampling + k-means clustering", timer.Elapsed,
@@ -162,10 +168,11 @@ public static class ColorAnalysisExtensions
 
         if (samples.Length == 0) throw new InvalidDataException("Аудиофайл не содержит декодируемых сэмплов.");
 
-        const int fftSize = 2048;
+        const int fftSize = AudioFftSize;
 
-        double[] bands = new double[8]; 
-        int frames = 0; 
+        double[] bands = new double[8];
+        Complex[] fft = new Complex[fftSize];
+        int frames = 0;
         double rms = 0, weightedHz = 0, totalEnergy = 0;
         (float Low, float High)[] limits = 
         [ 
@@ -181,15 +188,13 @@ public static class ColorAnalysisExtensions
         
         for (int offset = 0; offset + fftSize <= samples.Length; offset += fftSize / 2)
         {
-            Complex[] fft = new Complex[fftSize]; 
             double frameEnergy = 0;
 
             for (int i = 0; i < fftSize; i++)
             {
                 float value = samples[offset + i];
                 frameEnergy += value * value;
-                double window = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (fftSize - 1));
-                fft[i] = new Complex(value * window, 0);
+                fft[i] = new Complex(value * AudioHannWindow[i], 0);
             }
 
             rms += frameEnergy / fftSize;
@@ -275,7 +280,7 @@ public static class ColorAnalysisExtensions
             RedirectStandardOutput = true
         };
 
-        foreach (var argument in arguments) process.StartInfo.ArgumentList.Add(argument);
+        foreach (string argument in arguments) process.StartInfo.ArgumentList.Add(argument);
 
         try
         {
@@ -352,5 +357,4 @@ public static class ColorAnalysisExtensions
                 ["shannonEntropyBits"] = entropy 
             });
     }
-
 }

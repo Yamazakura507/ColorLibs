@@ -2,9 +2,11 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.HueStripView">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.HueStripView">
     <GraphicsView
         x:Name="HueCanvas"
+        AutomationId="HueStripCanvas"
+        SemanticProperties.Description="Полоса оттенка Hue. Перетаскивайте маркер для выбора оттенка."
         HeightRequest="18"
         HorizontalOptions="Fill"
         StartInteraction="OnStartInteraction"

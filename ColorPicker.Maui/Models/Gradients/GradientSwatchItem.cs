@@ -1,6 +1,6 @@
 ﻿using ColorCoreLib.Models;
 
-namespace ColorPicker.Maui.Models
+namespace ColorPicker.Maui.Models.Gradients
 {
     /// <summary>
     /// One gradient preview item displayed by the wrapping CollectionView grid.

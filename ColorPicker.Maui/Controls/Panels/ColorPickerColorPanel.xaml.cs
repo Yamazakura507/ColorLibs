@@ -1,13 +1,14 @@
 using ColorCoreLib.Enums;
 using ColorCoreLib.Models;
 using ColorCoreLib.Services;
+using System.Collections.ObjectModel;
 using ColorPicker.Maui.Interfaces;
 using ColorPicker.Maui.Resources.ExtensionResources;
 using ColorPicker.Maui.Services;
-using IKP.ThemeLibs.ColorPicker.Resources;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
+using ColorPicker.Maui.Models.Colors;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Panels;
 
 /// <summary>
 /// Reusable solid-color editor with an HSV field, hue strip, HEX input,
@@ -17,6 +18,8 @@ public partial class ColorPickerColorPanel : ContentView
 {
     private bool isUpdating;
     private readonly List<ColorRgba> savedColors = [];
+    private readonly ObservableCollection<ColorPickerPresetActionItem> presetActions = [];
+    private readonly ObservableCollection<ColorSwatchItem> paletteSwatches = [];
 
     /// <summary>
     /// Raised whenever the selected color changes.
@@ -99,12 +102,15 @@ public partial class ColorPickerColorPanel : ContentView
     {
         InitializeComponent();
 
-        ColorField.ColorChanged += OnChildColorChanged;
-        HueStrip.ColorChanged += OnChildColorChanged;
-        RedChannel.ColorChanged += OnChildColorChanged;
-        GreenChannel.ColorChanged += OnChildColorChanged;
-        BlueChannel.ColorChanged += OnChildColorChanged;
-        AlphaChannel.ColorChanged += OnChildColorChanged;
+        BindableLayout.SetItemsSource(ColorPresetActions, presetActions);
+        BindableLayout.SetItemsSource(SwatchLayout, paletteSwatches);
+
+        ColorField.ColorChangedFromControl += OnChildColorChanged;
+        HueStrip.ColorChangedFromControl += OnChildColorChanged;
+        RedChannel.ColorChangedFromControl += OnChildColorChanged;
+        GreenChannel.ColorChangedFromControl += OnChildColorChanged;
+        BlueChannel.ColorChangedFromControl += OnChildColorChanged;
+        AlphaChannel.ColorChangedFromControl += OnChildColorChanged;
 
         UpdateControls(SelectedColor);
         BuildPalette();
@@ -113,9 +119,9 @@ public partial class ColorPickerColorPanel : ContentView
 
     private void BuildPresetActions()
     {
-        ColorPresetActions.Children.Clear();
+        presetActions.Clear();
 
-        (string, string, ColorPreset)[] buttons =
+        (string Key, string Description, ColorPreset Preset)[] presets =
         [
             (ColorPickerImageKeys.PresetWarm, "Тёплый оттенок", ColorPreset.Warm),
             (ColorPickerImageKeys.PresetVintage, "Винтаж", ColorPreset.Vintage),
@@ -124,35 +130,22 @@ public partial class ColorPickerColorPanel : ContentView
             (ColorPickerImageKeys.PresetInvert, "Инверсия", ColorPreset.Invert)
         ];
 
-        foreach ((string key, string title, ColorPreset preset) in buttons)
-        {
-            AddPresetAction(key, title, () => PresetRequested?.Invoke(ColorEffects.Preset(preset)));
-        }
+        foreach ((string Key, string Description, ColorPreset Preset) preset in presets)
+            presetActions.Add(new ColorPickerPresetActionItem(
+                preset.Key, preset.Description, ColorPickerImages.Get(preset.Key), preset.Preset));
 
-        AddPresetAction(ColorPickerImageKeys.Random, "Случайный цвет", GenerateRandomColor);
+        presetActions.Add(new ColorPickerPresetActionItem(
+            ColorPickerImageKeys.Random, 
+            "Случайный цвет",
+            ColorPickerImages.Get(ColorPickerImageKeys.Random), 
+            null));
     }
 
-    private void AddPresetAction(string key, string description, Action action)
+    private void OnPresetActionClicked(object? sender, EventArgs e)
     {
-        ImageButton button = new ()
-        {
-            Source = ColorPickerImages.Get(key),
-            WidthRequest = 34,
-            HeightRequest = 32,
-            MinimumWidthRequest = 34,
-            MinimumHeightRequest = 32,
-            Padding = 7,
-            Margin = new Thickness(0, 0, 4, 0),
-            CornerRadius = 8,
-            BackgroundColor = Colors.Transparent,
-            AutomationId = key
-        };
-
-        SemanticProperties.SetDescription(button, description);
-
-        button.Clicked += (_, _) => action();
-
-        ColorPresetActions.Children.Add(button);
+        if (sender is not ImageButton { BindingContext: ColorPickerPresetActionItem item }) return;
+        if (item.Preset is ColorPreset preset) PresetRequested?.Invoke(ColorEffects.Preset(preset));
+        else GenerateRandomColor();
     }
 
     private void GenerateRandomColor()
@@ -187,7 +180,7 @@ public partial class ColorPickerColorPanel : ContentView
         control.SavedColorsChanged?.Invoke(control.SavedColors);
     }
 
-    private void OnChildColorChanged(ColorRgba color) => SetColor(color, raiseEvent: true);
+    private void OnChildColorChanged(ColorRgba color, BindableObject source) => SetColor(color, raiseEvent: true, source);
 
     private void OnHexChanged(object? sender, TextChangedEventArgs e)
     {
@@ -200,33 +193,49 @@ public partial class ColorPickerColorPanel : ContentView
         catch (FormatException) { }
     }
 
-    private void SetColor(ColorRgba color, bool raiseEvent)
+    private void SetColor(ColorRgba color, bool raiseEvent, BindableObject? source = null)
     {
         color = color.Clamp();
         isUpdating = true;
 
-        SetValue(SelectedColorProperty, color);
-        UpdateControls(color);
-
-        isUpdating = false;
+        try
+        {
+            SetValue(SelectedColorProperty, color);
+            UpdateControls(color, source);
+        }
+        finally
+        {
+            isUpdating = false;
+        }
 
         if (raiseEvent) ColorChanged?.Invoke(color);
     }
 
-    private void UpdateControls(ColorRgba color)
+    private void UpdateControls(ColorRgba color, BindableObject? source = null)
     {
         if (HexEntry is null) return;
 
         isUpdating = true;
-        ColorField.SelectedColor = color;
-        HueStrip.SelectedColor = color;
-        RedChannel.SelectedColor = color;
-        GreenChannel.SelectedColor = color;
-        BlueChannel.SelectedColor = color;
-        AlphaChannel.SelectedColor = color;
-        HexEntry.Text = color.ToHex(includeAlpha: false);
-        SelectedColorSwatch.BackgroundColor = new Color(color.R, color.G, color.B, color.A);
-        isUpdating = false;
+
+        try
+        {
+            if (!ReferenceEquals(source, ColorField)) ColorField.SelectedColor = color;
+            if (!ReferenceEquals(source, HueStrip)) HueStrip.SelectedColor = color;
+            if (!ReferenceEquals(source, RedChannel)) RedChannel.SelectedColor = color;
+            if (!ReferenceEquals(source, GreenChannel)) GreenChannel.SelectedColor = color;
+            if (!ReferenceEquals(source, BlueChannel)) BlueChannel.SelectedColor = color;
+            if (!ReferenceEquals(source, AlphaChannel)) AlphaChannel.SelectedColor = color;
+
+            string hex = color.ToHex(includeAlpha: false);
+
+            if (HexEntry.Text != hex) HexEntry.Text = hex;
+
+            SelectedColorSwatch.BackgroundColor = new Color(color.R, color.G, color.B, color.A);
+        }
+        finally
+        {
+            isUpdating = false;
+        }
     }
 
     /// <summary>
@@ -272,37 +281,31 @@ public partial class ColorPickerColorPanel : ContentView
     {
         if (SwatchLayout is null) return;
 
-        SwatchLayout.Children.Clear();
+        paletteSwatches.Clear();
+
+        Color border = ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark);
+        Color savedAccent = ColorPickerColors.Get(ColorPickerColorKeys.Accent);
 
         foreach (ColorRgba color in ColorPickerColors.GetPaletteRgba())
-        {
-            Button swatch = CreateSwatch(color, isSaved: false);
-
-            swatch.Clicked += (_, _) => SetColor(color, raiseEvent: true);
-            SwatchLayout.Children.Add(swatch);
-        }
+            paletteSwatches.Add(CreateSwatchItem(color, isSaved: false, border, savedAccent));
 
         foreach (ColorRgba color in savedColors)
-        {
-            Button swatch = CreateSwatch(color, isSaved: true);
-
-            swatch.Clicked += (_, _) => SetColor(color, raiseEvent: true);
-            SwatchLayout.Children.Add(swatch);
-        }
+            paletteSwatches.Add(CreateSwatchItem(color, isSaved: true, border, savedAccent));
 
         SavedColorsTitle.Text = $"Сохранённые цвета · {savedColors.Count}/{SavedColorsLimit}";
     }
 
-    private static Button CreateSwatch(ColorRgba color, bool isSaved) => new()
+    private static ColorSwatchItem CreateSwatchItem(ColorRgba color, bool isSaved, Color border, Color savedAccent) => new(
+        color,
+        new Color(color.R, color.G, color.B, color.A),
+        isSaved ? savedAccent : border,
+        isSaved ? 2 : 1,
+        color.ToHex(includeAlpha: true));
+
+    private void OnPaletteSwatchClicked(object? sender, EventArgs e)
     {
-        Style = ColorPickerStyles.Instance.TryGetValue("ColorPickerSwatchStyle", out object style) ? style as Style : null,
-        BackgroundColor = new Color(color.R, color.G, color.B, color.A),
-        BorderWidth = isSaved ? 2 : 1,
-        BorderColor = isSaved
-            ? ColorPickerColors.Get(ColorPickerColorKeys.Accent)
-            : ColorPickerColors.ForTheme(ColorPickerColorKeys.BorderLight, ColorPickerColorKeys.BorderDark),
-        AutomationId = color.ToHex(includeAlpha: true)
-    };
+        if (sender is Button { CommandParameter: ColorRgba color }) SetColor(color, raiseEvent: true);
+    }
 
     private void OnSaveColorClicked(object? sender, EventArgs e) => SaveSelectedColor();
 

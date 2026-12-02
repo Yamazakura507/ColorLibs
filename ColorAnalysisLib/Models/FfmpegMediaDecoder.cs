@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using ColorAnalysisLib.Exceptions;
 using ColorAnalysisLib.Extensions;
 
@@ -8,10 +9,13 @@ namespace ColorAnalysisLib.Models;
 /// </summary>
 public sealed class FfmpegMediaDecoder
 {
+    private const int MaximumAudioDurationSeconds = 20 * 60;
+
     /// <summary>
     /// Gets or sets an explicit FFmpeg executable path, taking precedence over PATH.
     /// </summary>
     public string? ExecutablePath { get; set; }
+
     /// <summary>
     /// Gets whether an FFmpeg executable can currently be resolved.
     /// </summary>
@@ -96,6 +100,8 @@ public sealed class FfmpegMediaDecoder
     /// </summary>
     public async ValueTask<float[]> DecodeAudioSamplesAsync(string inputPath, int sampleRate = 22050, CancellationToken cancellationToken = default)
     {
+        if (sampleRate <= 0) throw new ArgumentOutOfRangeException(nameof(sampleRate));
+
         inputPath.EnsureInput();
 
         string executable = RequireFfmpeg();
@@ -109,7 +115,9 @@ public sealed class FfmpegMediaDecoder
                     "-loglevel", 
                     "error",
                     "-i", 
-                    inputPath, 
+                    inputPath,
+                    "-t",
+                    MaximumAudioDurationSeconds.ToString(),
                     "-vn", 
                     "-ac", 
                     "1",
@@ -123,11 +131,17 @@ public sealed class FfmpegMediaDecoder
                     temp
                 ], cancellationToken);
 
-            byte[] bytes = await File.ReadAllBytesAsync(temp, cancellationToken);
-            int sampleCount = Math.Min(bytes.Length / sizeof(float), sampleRate * 60 * 20);
-            float[] samples = new float[sampleCount];
+            long maximumBytes = (long)sampleRate * MaximumAudioDurationSeconds * sizeof(float);
+            FileInfo outputInfo = new(temp);
 
-            Buffer.BlockCopy(bytes, 0, samples, 0, sampleCount * sizeof(float));
+            if (outputInfo.Length > maximumBytes) throw new MediaDecoderException("FFmpeg создал PCM-файл больше установленного лимита длительности.");
+            if (outputInfo.Length % sizeof(float) != 0) throw new MediaDecoderException("PCM-файл содержит неполный 32-битный аудиосэмпл.");
+
+            int sampleCount = checked((int)(outputInfo.Length / sizeof(float)));
+            float[] samples = new float[sampleCount];
+            using FileStream input = new(temp, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: false);
+
+            input.ReadExactly(MemoryMarshal.AsBytes(samples.AsSpan()));
 
             return samples;
         }

@@ -2,10 +2,11 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls"
+    xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Panels"
     xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
     xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerView">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerView"
+    x:Name="Root">
 
     <ContentView.Resources>
         <ResourceDictionary>
@@ -46,15 +47,78 @@
                 <Button x:Name="ColorModeButton" Text="Цвет"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.ColorMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
-                        Clicked="OnColorModeClicked" />
+                        Clicked="OnColorModeClicked">
+                    <VisualStateManager.VisualStateGroups>
+                        <VisualStateGroupList>
+                            <VisualStateGroup x:Name="PickerModeStates">
+                                <VisualState x:Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="Transparent" />
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
+                                        <Setter Property="BorderColor" Value="Transparent" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                                        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateGroupList>
+                    </VisualStateManager.VisualStateGroups>
+                </Button>
                 <Button x:Name="GradientModeButton" Grid.Column="1" Text="Градиент"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.GradientMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
-                        Clicked="OnGradientModeClicked" />
+                        Clicked="OnGradientModeClicked">
+                    <VisualStateManager.VisualStateGroups>
+                        <VisualStateGroupList>
+                            <VisualStateGroup x:Name="PickerModeStates">
+                                <VisualState x:Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="Transparent" />
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
+                                        <Setter Property="BorderColor" Value="Transparent" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                                        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateGroupList>
+                    </VisualStateManager.VisualStateGroups>
+                </Button>
                 <Button x:Name="PaletteModeButton" Grid.Column="2" Text="Палитра"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.Palette}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
-                        Clicked="OnPaletteModeClicked" />
+                        Clicked="OnPaletteModeClicked">
+                    <VisualStateManager.VisualStateGroups>
+                        <VisualStateGroupList>
+                            <VisualStateGroup x:Name="PickerModeStates">
+                                <VisualState x:Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="Transparent" />
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
+                                        <Setter Property="BorderColor" Value="Transparent" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                                        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateGroupList>
+                    </VisualStateManager.VisualStateGroups>
+                </Button>
             </Grid>
 
             <controls:ColorPickerColorPanel x:Name="ColorPanel" />

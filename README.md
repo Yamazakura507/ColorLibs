@@ -1,6 +1,6 @@
 # ColorLibs — библиотеки цветового ядра IKP
 
-Репозиторий содержит четыре проекта цветовой платформы для .NET 10 и MAUI. Все проекты находятся в этой папке, а тестовое приложение подключает их из решения BaseLibsForClients.slnx.
+Репозиторий содержит четыре production-библиотеки цветовой платформы для .NET 10 и MAUI. Проекты входят в решение `BaseLibsForClients.slnx`.
 
 ## Состав
 
@@ -15,19 +15,18 @@
 
 Из каталога решения:
 
+```powershell
 dotnet restore .\BaseLibsForClients.slnx
 
-Тестовое приложение Windows:
-dotnet build .\TestMauiApp\TestMauiApp.csproj -f net10.0-windows10.0.19041.0
-
-Библиотека пикера Android:
 dotnet build ..\..\ThemeLibs\ColorLibs\ColorPicker.Maui\ColorPicker.Maui.csproj -f net10.0-android
+dotnet build ..\..\ThemeLibs\ColorLibs\ColorPicker.Maui\ColorPicker.Maui.csproj -f net10.0-windows10.0.19041.0
 
-Аппаратная библиотека без Windows API:
+dotnet build ..\..\ThemeLibs\ColorLibs\ColorAnalysisLib\ColorAnalysisLib.csproj -f net10.0
+dotnet build ..\..\ThemeLibs\ColorLibs\ColorAnalysisLib\ColorAnalysisLib.csproj -f net10.0-windows10.0.19041.0
+
 dotnet build ..\..\ThemeLibs\ColorLibs\HardwareCapabilitiesLib\HardwareCapabilitiesLib.csproj -f net10.0
-
-Аппаратная библиотека Windows + ComputeSharp/D3D12:
 dotnet build ..\..\ThemeLibs\ColorLibs\HardwareCapabilitiesLib\HardwareCapabilitiesLib.csproj -f net10.0-windows10.0.19041.0
+```
 
 ## Цветовое ядро
 
@@ -38,9 +37,19 @@ dotnet build ..\..\ThemeLibs\ColorLibs\HardwareCapabilitiesLib\HardwareCapabilit
 - Blend modes, цветовые гармонии и генерация случайных палитр с критериями.
 - Комплементарные расширения: поворот HSL на 180°, RGB-инверсия, complementary gradient и triad.
 
+### Контракт градиентов
+
+`ColorGradient.Normalize()` создаёт нормализованную копию: сортирует stop по offset, ограничивает offset диапазоном 0–1, добавляет отсутствующие крайние stop, ограничивает координаты центра и гарантирует положительный Radius.
+
+Пустой список stop превращается в чёрно-белый градиент. Одиночный stop сохраняет offset и цвет; если он находится внутри диапазона, к нему добавляются крайние stop с тем же цветом (три точки в результате). Несколько stop получают недостающие края цветом ближайшей крайней точки. Повторную нормализацию нужно выполнять на границе импорта/изменения модели, не в цикле рендеринга.
+
 ## Анализ медиа
 
-Изображения декодируются SkiaSharp и анализируются кластеризацией пикселей. Видео декодируется FFmpeg с выборкой кадров. Для аудио выполняется PCM-декодирование и FFT спектральных полос. YouTube/HTTP обрабатываются через YoutubeExplode/HttpClient.
+Изображения декодируются SkiaSharp и анализируются кластеризацией пикселей. Видео декодируется FFmpeg с выборкой кадров. Для аудио выполняется PCM-декодирование и FFT спектральных полос; окно Hann вычисляется один раз на тип FFT-размера, а рабочий FFT-буфер переиспользуется между кадрами.
+
+Сетевая загрузка выделена в `RemoteMediaDownloader`; загрузчик проверяет схемы URL и HTTPS downgrade при redirect, учитывает Content-Length и считает фактически полученные байты во время копирования. Максимальный размер и временные файлы управляются в отдельном сервисе. `SavedGradientCollection` независимо от MAUI-визуализации управляет FIFO-сохранением, дедупликацией, импортом и приведением stop. Максимальный размер удалённого медиа — 512 MiB. Временный файл удаляется при завершении анализа или при ошибке. Если `ColorAnalyzer` создал `HttpClient`, он освобождается через `Dispose()`; переданный вызывающим кодом клиент остаётся владельцу.
+
+YouTube URL передаются специализированному анализатору YoutubeExplode; обработка прямых HTTP(S) URL осуществляется отдельным загрузчиком.
 
 ### Внешние требования
 
@@ -71,14 +80,19 @@ Windows backend собран на ComputeSharp и Direct3D 12. Пакет Comput
 
 Переход выполняется после подтверждения пользователя. Приложение не пытается тихо устанавливать драйвер или запускать установку с повышенными привилегиями. Windows DirectX runtime поставляется с Windows; отдельные CUDA/OpenCL SDK для встроенного Direct3D 12 backend не нужны. ComputeSharp поставляется через NuGet и компилирует шейдеры в приложении.
 
-ColorProcessingPipeline направляет пакет от 2048 цветов на GPU, если выбранный адаптер и эффект поддерживаются. Для маленьких массивов используется CPU, поскольку копирование памяти и dispatch на GPU может стоить дороже обработки. При потере устройства происходит fallback на параллельный CPU.
+ColorProcessingPipeline направляет пакет от 2048 цветов на GPU, если выбранный адаптер и эффект поддерживаются. Для маленьких массивов используется CPU, поскольку копирование памяти и dispatch на GPU может стоить дороже обработки. При потере устройства происходит fallback на параллельный CPU. Полный HardwareCapabilitiesReport собирается отдельно; определение CPU parallelism не вызывает повторное перечисление display adapters.
 
-### Проверка GPU
+`ColorProcessingPipeline` освобождает собственный HardwareCapabilitiesService и GPU provider при Dispose, если создал их сам. Сервисы и accelerator, переданные извне, остаются собственностью вызывающего кода.
 
-В TestMauiApp есть кнопка «Проверить обработку на GPU». Она отправляет пакет цветов через общий pipeline и показывает выбранный backend, время и примеры результата.
+## Производительность ColorPicker.Maui
 
-В ходе проверки на DESKTOP-NTRK8TB был создан аппаратный провайдер NVIDIA GeForce RTX 2060 · Direct3D 12 / ComputeSharp. Сравнение CPU/GPU на 8192 случайных цветах и восьми наборах эффектов дало максимальное поканальное расхождение не более 0.000003.
+Изменение цвета и градиента обрабатывается через source-aware transaction в `ColorPickerView`; исходный контрол не записывает своё значение обратно самому себе. Preview обновляется одноразовым 16,7-мс dispatcher timer. При изменении stop-коллекцией управляет `GradientStopEditor`, а не визуальная панель.
+
+- `GradientStopDrawable`: 240 семплов строятся при изменении модели и хранятся в `LinearGradientPaint`; Draw выполняет один fill вместо 240 `FillRectangle`.
+- `PickerPreviewDrawable`: 200 семплов хранятся в кэшированном `LinearGradientPaint`; Draw выполняет один fill вместо 200 прямоугольников. Solid preview остаётся одноцветной заливкой.
+- `GeometryDrawable`: 64×36 цветовых семплов строятся при изменении модели и группируются в 36 горизонтальных cached paints; Draw выполняет 36 заливок вместо 2304 отдельных прямоугольников.
+- Альфа-шахматка построена из двух кэшированных PathF, а не 40 отдельных прямоугольников.
 
 ## Интеграция
 
-Тестовое приложение подключает все четыре проекта через ProjectReference и включено в BaseLibsForClients.slnx. ColorPicker.Maui использует ResourcesLib для получения цветов, стилей и изображений; приложение может переопределять семантические ключи в Application.Resources.
+Потребитель подключает необходимые библиотеки через `ProjectReference` или NuGet. `ColorPicker.Maui` использует `ResourcesLib` для получения цветов, стилей и изображений; приложение может переопределять семантические ключи в `Application.Resources`.

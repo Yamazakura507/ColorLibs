@@ -109,7 +109,7 @@ public sealed class DirectX12GpuColorAccelerator : IColorComputeAccelerator, IDi
 
                     if (!IsAvailable) throw new InvalidOperationException("The Direct3D 12 device is no longer available.");
 
-                    ColorRgba[] input = colors.ToArray();
+                    ReadOnlySpan<ColorRgba> input = colors.Span;
                     Float4[] transfer = new Float4[input.Length];
                     Float4[] output = new Float4[input.Length];
 
@@ -154,11 +154,15 @@ public sealed class DirectX12GpuColorAccelerator : IColorComputeAccelerator, IDi
                 }
             }, cancellationToken);
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) 
+        { 
+            throw; 
+        }
         catch (Exception exception)
         {
             failureReason = $"Direct3D 12 compute был отключён после ошибки устройства: {exception.Message}";
             available = false;
+
             throw;
         }
     }
@@ -176,6 +180,7 @@ public sealed class DirectX12GpuColorAccelerator : IColorComputeAccelerator, IDi
 
             disposed = true;
             available = false;
+
             device.Dispose();
         }
     }

@@ -1,8 +1,9 @@
 using ColorCoreLib.Models;
+using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 /// <summary>
 /// Compact interactive hue rail with a shared immutable rainbow paint.
@@ -13,6 +14,7 @@ public partial class HueStripView : ContentView
     private bool isUpdating;
 
     public event Action<ColorRgba>? ColorChanged;
+    public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
     public static readonly BindableProperty SelectedColorProperty = BindableProperty.Create(
         nameof(SelectedColor), typeof(ColorRgba), typeof(HueStripView),
@@ -44,15 +46,14 @@ public partial class HueStripView : ContentView
     }
 
     private void OnStartInteraction(object? sender, TouchEventArgs e) => UpdateFromTouch(e);
+
     private void OnDragInteraction(object? sender, TouchEventArgs e) => UpdateFromTouch(e);
 
     private void UpdateFromTouch(TouchEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
+        if (!e.TryGetFirstTouch(out PointF touch) || HueCanvas.Width <= 0) return;
 
-        if (touches.Length == 0 || HueCanvas.Width <= 0) return;
-
-        float hue = Math.Clamp((float)(touches[0].X / HueCanvas.Width), 0f, 1f) * 360f;
+        float hue = Math.Clamp((float)(touch.X / HueCanvas.Width), 0f, 1f) * 360f;
         (float, float Saturation, float Value) hsv = SelectedColor.ToHsv();
         ColorRgba color = ColorRgba.FromHsv(hue, hsv.Saturation, hsv.Value, SelectedColor.A);
 
@@ -62,7 +63,9 @@ public partial class HueStripView : ContentView
 
         isUpdating = false;
         drawable.Hue = hue;
-        HueCanvas.Invalidate();
+
+        HueCanvas?.Invalidate();
         ColorChanged?.Invoke(color);
+        ColorChangedFromControl?.Invoke(color, this);
     }
 }

@@ -1,9 +1,10 @@
 using ColorCoreLib.Models;
 using ColorPicker.Maui.Enums;
+using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 /// <summary>
 /// Compact RGB/alpha channel editor with a channel-specific color ramp, draggable thumb,
@@ -18,6 +19,11 @@ public partial class ColorChannelSlider : ContentView
     /// Raised after the selected channel changes.
     /// </summary>
     public event Action<ColorRgba>? ColorChanged;
+
+    /// <summary>
+    /// Raised with the originating control so a containing editor can avoid updating it twice.
+    /// </summary>
+    public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
     /// <summary>
     /// Gets or sets the channel edited by this control.
@@ -69,6 +75,7 @@ public partial class ColorChannelSlider : ContentView
         ColorChannelSlider control = (ColorChannelSlider)bindable;
 
         control.ChannelLabel.Text = ChannelCaption((ColorChannelKind)newValue);
+
         control.UpdateControl();
     }
 
@@ -105,9 +112,13 @@ public partial class ColorChannelSlider : ContentView
 
         isUpdating = true;
         ChannelLabel.Text = ChannelCaption(Channel);
-        ValueEntry.Text = ToByte(ReadChannel()).ToString();
+        string valueText = ToByte(ReadChannel()).ToString();
+
+        if (ValueEntry.Text != valueText) ValueEntry.Text = valueText;
+
         drawable.SetState(Channel, SelectedColor);
-        TrackCanvas.Invalidate();
+        TrackCanvas?.Invalidate();
+
         isUpdating = false;
     }
 
@@ -117,11 +128,9 @@ public partial class ColorChannelSlider : ContentView
 
     private void UpdateFromTouch(TouchEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
+        if (!e.TryGetFirstTouch(out PointF touch) || TrackCanvas.Width <= 0) return;
 
-        if (touches.Length == 0 || TrackCanvas.Width <= 0) return;
-
-        ApplyValue((float)(touches[0].X / TrackCanvas.Width));
+        ApplyValue((float)(touch.X / TrackCanvas.Width));
     }
 
     private void OnValueCompleted(object? sender, EventArgs e) => CommitEntry();
@@ -144,6 +153,7 @@ public partial class ColorChannelSlider : ContentView
     {
         amount = Math.Clamp(amount, 0f, 1f);
         ColorRgba color = SelectedColor;
+
         color = Channel switch
         {
             ColorChannelKind.Red => new ColorRgba(amount, color.G, color.B, color.A),
@@ -152,17 +162,27 @@ public partial class ColorChannelSlider : ContentView
             ColorChannelKind.Alpha => new ColorRgba(color.R, color.G, color.B, amount),
             _ => color
         };
+
         isUpdating = true;
 
         SetValue(SelectedColorProperty, color);
 
-        if (updateEntry) ValueEntry.Text = ToByte(amount).ToString();
+        if (updateEntry)
+        {
+            string valueText = ToByte(amount).ToString();
+
+            if (ValueEntry.Text != valueText) ValueEntry.Text = valueText;
+        }
 
         drawable.SetState(Channel, color);
-        TrackCanvas.Invalidate();
+        TrackCanvas?.Invalidate();
 
         isUpdating = false;
 
-        if (raiseEvent) ColorChanged?.Invoke(color);
+        if (raiseEvent)
+        {
+            ColorChanged?.Invoke(color);
+            ColorChangedFromControl?.Invoke(color, this);
+        }
     }
 }

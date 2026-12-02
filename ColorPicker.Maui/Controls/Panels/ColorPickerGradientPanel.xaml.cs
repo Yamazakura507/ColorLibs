@@ -3,12 +3,16 @@ using ColorCoreLib.Enums;
 using ColorCoreLib.Models;
 using ColorCoreLib.Services;
 using ColorPicker.Maui.Models;
+using ColorPicker.Maui.Models.Colors;
+using ColorPicker.Maui.Models.Gradients;
 using ColorPicker.Maui.Resources.ExtensionResources;
+using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 using CoreGradientStop = ColorCoreLib.Models.GradientStop;
+using MauiGradientStop = Microsoft.Maui.Controls.GradientStop;
 
-namespace IKP.ThemeLibs.ColorPicker.Controls;
+namespace IKP.ThemeLibs.ColorPicker.Controls.Panels;
 
 /// <summary>
 /// Compact multi-stop gradient editor. Stops are edited directly on an outlined rounded
@@ -18,17 +22,28 @@ namespace IKP.ThemeLibs.ColorPicker.Controls;
 public partial class ColorPickerGradientPanel : ContentView
 {
     private readonly GradientStopDrawable drawable = new();
-    private readonly List<CoreGradientStop> stops = [];
+    private readonly GradientStopEditor stopEditor = new();
     private readonly List<(string Name, ColorGradient Gradient)> defaultGradients = [];
-    private readonly List<ColorGradient> savedGradients = [];
-    private readonly List<string> savedGradientNames = [];
+    private readonly SavedGradientCollection savedGradientStore = new();
     private readonly ObservableCollection<GradientSwatchItem> gradientSwatches = [];
+    private readonly ObservableCollection<GradientTypeChoiceItem> gradientTypeChoices = [];
+    private readonly ObservableCollection<InterpolationChoiceItem> interpolationChoices = [];
+    private readonly ObservableCollection<ColorPickerPresetActionItem> gradientPresetActions = [];
     private GradientType? renderedGradientType;
     private ColorInterpolation? renderedInterpolation;
     private IDispatcherTimer? holdTimer;
-    private int selectedStopIndex;
+    private IDispatcherTimer? previewRefreshTimer;
+    private ColorGradient? pendingPreviewGradient;
     private bool isUpdating;
     private bool isDragging;
+    private bool currentPressMoved;
+    private bool currentPressLongPressed;
+    private bool currentPressIsDoubleTap;
+    private Point panStartPoint;
+    private int currentPressStopIndex = -1;
+    private DateTimeOffset previousTapAt;
+    private Point previousTapPoint;
+    private int previousTapStopIndex = -1;
     private Point lastPointer;
 
     /// <summary>
@@ -81,17 +96,17 @@ public partial class ColorPickerGradientPanel : ContentView
     /// <summary>
     /// Gets the user-saved gradients in oldest-to-newest order. Built-in presets are excluded.
     /// </summary>
-    public IReadOnlyList<ColorGradient> SavedGradients => savedGradients.AsReadOnly();
+    public IReadOnlyList<ColorGradient> SavedGradients => savedGradientStore.Gradients;
 
     /// <summary>
     /// Gets the color at the currently selected stop.
     /// </summary>
-    public ColorRgba ActiveStopColor => stops.Count == 0 ? ColorRgba.Black : stops[Math.Clamp(selectedStopIndex, 0, stops.Count - 1)].Color;
+    public ColorRgba ActiveStopColor => stopEditor.SelectedColor;
 
     /// <summary>
     /// Gets the zero-based selected stop index.
     /// </summary>
-    public int ActiveStopIndex => selectedStopIndex;
+    public int ActiveStopIndex => stopEditor.SelectedIndex;
 
     /// <summary>
     /// Identifies the current gradient.
@@ -128,6 +143,15 @@ public partial class ColorPickerGradientPanel : ContentView
     {
         InitializeComponent();
 
+        previewRefreshTimer = Dispatcher.CreateTimer();
+        previewRefreshTimer.Interval = TimeSpan.FromMilliseconds(16);
+        previewRefreshTimer.IsRepeating = false;
+        previewRefreshTimer.Tick += OnPreviewRefreshTick;
+
+        BindableLayout.SetItemsSource(GradientTypeChoices, gradientTypeChoices);
+        BindableLayout.SetItemsSource(InterpolationChoices, interpolationChoices);
+        BindableLayout.SetItemsSource(GradientPresetActions, gradientPresetActions);
+
         GradientStopCanvas.Drawable = drawable;
 
         BuildGradientTypeChoices();
@@ -139,7 +163,6 @@ public partial class ColorPickerGradientPanel : ContentView
         StopColorEditor.ColorChanged += OnStopColorChanged;
 
         UpdateRepeatReflectButtons();
-
         SeedDefaultGradients();
         BuildSavedGradientButtons();
         SetGradient(CreateDefaultGradient(), raiseEvent: false);
@@ -158,10 +181,9 @@ public partial class ColorPickerGradientPanel : ContentView
     private void BuildGradientTypeChoices()
     {
         renderedGradientType = SelectedGradient.Type;
+        gradientTypeChoices.Clear();
 
-        GradientTypeChoices.Children.Clear();
-
-        (string, string, GradientType)[] buttons =
+        (string Key, string Description, GradientType Type)[] choices =
         [
             (ColorPickerImageKeys.GradientLinear, "Линейный градиент", GradientType.Linear),
             (ColorPickerImageKeys.GradientRadial, "Радиальный градиент", GradientType.Radial),
@@ -171,19 +193,27 @@ public partial class ColorPickerGradientPanel : ContentView
             (ColorPickerImageKeys.GradientSpiral, "Спиральный градиент", GradientType.Spiral)
         ];
 
-        foreach ((string key, string title, GradientType type) in buttons)
+        foreach ((string Key, string Description, GradientType Type) choice in choices)
         {
-            AddChoiceButton(GradientTypeChoices, key, title, SelectedGradient.Type == type, () => SelectGradientType(type));
+            bool selected = SelectedGradient.Type == choice.Type;
+
+            gradientTypeChoices.Add(new GradientTypeChoiceItem(
+                choice.Key, 
+                choice.Description, 
+                choice.Type, 
+                ColorPickerImages.Get(choice.Key),
+                selected, GetChoiceBackground(selected), 
+                GetChoiceBorder(selected), 
+                selected ? 1 : 0));
         }
     }
 
     private void BuildInterpolationChoices()
     {
         renderedInterpolation = SelectedGradient.Interpolation;
+        interpolationChoices.Clear();
 
-        InterpolationChoices.Children.Clear();
-
-        (string, string, ColorInterpolation)[] buttons =
+        (string Key, string Description, ColorInterpolation Value)[] choices =
         [
             (ColorPickerImageKeys.InterpolationSrgb, "Интерполяция sRGB", ColorInterpolation.Srgb),
             (ColorPickerImageKeys.InterpolationLinear, "Линейный RGB", ColorInterpolation.LinearRgb),
@@ -191,41 +221,45 @@ public partial class ColorPickerGradientPanel : ContentView
             (ColorPickerImageKeys.InterpolationOklab, "Интерполяция OKLab", ColorInterpolation.Oklab)
         ];
 
-        foreach ((string key, string title, ColorInterpolation interpolation) in buttons)
+        foreach ((string Key, string Description, ColorInterpolation Value) choice in choices)
         {
-            AddChoiceButton(InterpolationChoices, key, title, SelectedGradient.Interpolation == interpolation, () => SelectInterpolation(interpolation));
+            bool selected = SelectedGradient.Interpolation == choice.Value;
+
+            interpolationChoices.Add(new InterpolationChoiceItem(
+                choice.Key, 
+                choice.Description, 
+                choice.Value, 
+                ColorPickerImages.Get(choice.Key),
+                selected,
+                GetChoiceBackground(selected), 
+                GetChoiceBorder(selected), 
+                selected ? 1 : 0));
         }
     }
 
-    private static void AddChoiceButton(FlexLayout host, string imageKey, string description, bool selected, Action action)
+    private static Color GetChoiceBackground(bool selected) => selected
+        ? ColorPickerColors.ForTheme(ColorPickerColorKeys.AccentSoftLight, ColorPickerColorKeys.AccentSoftDark)
+        : Colors.Transparent;
+
+    private static Color GetChoiceBorder(bool selected) => selected
+        ? ColorPickerColors.Get(ColorPickerColorKeys.Accent)
+        : Colors.Transparent;
+
+    private void OnGradientTypeChoiceClicked(object? sender, EventArgs e)
     {
-        Color accent = ColorPickerColors.Get(ColorPickerColorKeys.Accent);
-
-        ImageButton button = new ()
-        {
-            Source = ColorPickerImages.Get(imageKey),
-            WidthRequest = 34,
-            HeightRequest = 32,
-            MinimumWidthRequest = 34,
-            MinimumHeightRequest = 32,
-            Padding = 7,
-            Margin = new Thickness(0, 0, 4, 0),
-            CornerRadius = 8,
-            BackgroundColor = selected
-                ? ColorPickerColors.ForTheme(ColorPickerColorKeys.AccentSoftLight, ColorPickerColorKeys.AccentSoftDark)
-                : Colors.Transparent,
-            BorderColor = selected ? accent : Colors.Transparent,
-            BorderWidth = selected ? 1 : 0,
-            AutomationId = imageKey
-        };
-
-        SemanticProperties.SetDescription(button, description);
-
-        button.Clicked += (_, _) => action();
-
-        host.Children.Add(button);
+        if (sender is ImageButton { BindingContext: GradientTypeChoiceItem item }) SelectGradientType(item.Type);
     }
 
+    private void OnInterpolationChoiceClicked(object? sender, EventArgs e)
+    {
+        if (sender is ImageButton { BindingContext: InterpolationChoiceItem item }) SelectInterpolation(item.Interpolation);
+    }
+
+    private void OnGradientPresetActionClicked(object? sender, EventArgs e)
+    {
+        if (sender is ImageButton { BindingContext: ColorPickerPresetActionItem { Preset: ColorPreset preset } })
+            PresetRequested?.Invoke(ColorEffects.Preset(preset));
+    }
     private void SelectGradientType(GradientType type)
     {
         if (isUpdating || SelectedGradient.Type == type) return;
@@ -243,99 +277,17 @@ public partial class ColorPickerGradientPanel : ContentView
         BuildInterpolationChoices();
     }
 
-    private static IReadOnlyList<(string Name, ColorGradient Gradient)> CreateDefaultSavedGradients() =>
-        new (string Name, ColorGradient Gradient)[]
-        {
-            ("Закат", new ColorGradient
-            {
-                Type = GradientType.Linear,
-                AngleDegrees = 32,
-                Interpolation = ColorInterpolation.Oklab,
-                Stops = new CoreGradientStop[]
-                {
-                    new(0f, ColorRgba.FromHex("#38205F")),
-                    new(0.38f, ColorRgba.FromHex("#B23A72")),
-                    new(0.72f, ColorRgba.FromHex("#F07845")),
-                    new(1f, ColorRgba.FromHex("#FFD479"))
-                }
-            }),
-            ("Океан", new ColorGradient
-            {
-                Type = GradientType.Radial,
-                CenterX = 0.48f, CenterY = 0.46f, Radius = 0.78f,
-                Interpolation = ColorInterpolation.Oklab,
-                Stops = new CoreGradientStop[]
-                {
-                    new(0f, ColorRgba.FromHex("#D9F7FF")),
-                    new(0.34f, ColorRgba.FromHex("#47B5D1")),
-                    new(0.72f, ColorRgba.FromHex("#126782")),
-                    new(1f, ColorRgba.FromHex("#092B45"))
-                }
-            }),
-            ("Аврора", new ColorGradient
-            {
-                Type = GradientType.Conic,
-                AngleDegrees = 218, CenterX = 0.5f, CenterY = 0.5f,
-                Interpolation = ColorInterpolation.Oklab,
-                Stops = new CoreGradientStop[]
-                {
-                    new(0f, ColorRgba.FromHex("#122B58")),
-                    new(0.24f, ColorRgba.FromHex("#35C9A5")),
-                    new(0.48f, ColorRgba.FromHex("#93E5AB")),
-                    new(0.72f, ColorRgba.FromHex("#8C63C7")),
-                    new(1f, ColorRgba.FromHex("#122B58"))
-                }
-            }),
-            ("Лес", new ColorGradient
-            {
-                Type = GradientType.Diamond,
-                CenterX = 0.52f, CenterY = 0.5f, Radius = 0.86f,
-                Interpolation = ColorInterpolation.LinearRgb,
-                Stops = new CoreGradientStop[]
-                {
-                    new(0f, ColorRgba.FromHex("#D9ED92")),
-                    new(0.42f, ColorRgba.FromHex("#548C52")),
-                    new(1f, ColorRgba.FromHex("#173C35"))
-                }
-            }),
-            ("Конфетти", new ColorGradient
-            {
-                Type = GradientType.Reflected,
-                AngleDegrees = 42, Interpolation = ColorInterpolation.Hsl, Reflect = true,
-                Stops = new CoreGradientStop[]
-                {
-                    new(0f, ColorRgba.FromHex("#FF5D8F")),
-                    new(0.32f, ColorRgba.FromHex("#FFB86B")),
-                    new(0.66f, ColorRgba.FromHex("#8E7CFF")),
-                    new(1f, ColorRgba.FromHex("#4EDBD2"))
-                }
-            }),
-            ("Туманность", new ColorGradient
-            {
-                Type = GradientType.Spiral,
-                AngleDegrees = 115, CenterX = 0.46f, CenterY = 0.54f, Radius = 0.9f,
-                Interpolation = ColorInterpolation.Oklab,
-                Stops = new CoreGradientStop[]
-                {
-                    new(0f, ColorRgba.FromHex("#F6C8FF")),
-                    new(0.28f, ColorRgba.FromHex("#A66CFF")),
-                    new(0.62f, ColorRgba.FromHex("#543B9B")),
-                    new(1f, ColorRgba.FromHex("#10172F"))
-                }
-            })
-        };
-
     private void SeedDefaultGradients()
     {
         defaultGradients.Clear();
 
-        foreach ((string Name, ColorGradient Gradient) preset in CreateDefaultSavedGradients())
+        foreach ((string Name, ColorGradient Gradient) preset in GradientPresetCatalog.CreateDefaults())
         {
             ColorGradient normalized = preset.Gradient.Normalize();
 
             defaultGradients.Add((preset.Name, normalized with
             {
-                Stops = FitStops(normalized.Stops, MaxColorGradient)
+                Stops = GradientStopEditor.FitStops(normalized.Stops, MaxColorGradient)
             }));
         }
     }
@@ -347,12 +299,7 @@ public partial class ColorPickerGradientPanel : ContentView
     {
         ColorPickerGradientPanel control = (ColorPickerGradientPanel)bindable;
 
-        while (control.savedGradients.Count > (int)newValue)
-        {
-            control.savedGradients.RemoveAt(0);
-            control.savedGradientNames.RemoveAt(0);
-        }
-
+        control.savedGradientStore.SetCapacity((int)newValue);
         control.BuildSavedGradientButtons();
         control.SavedGradientsChanged?.Invoke(control.SavedGradients);
     }
@@ -365,55 +312,23 @@ public partial class ColorPickerGradientPanel : ContentView
 
             defaultGradients[index] = (preset.Name, preset.Gradient with
             {
-                Stops = FitStops(preset.Gradient.Stops, MaxColorGradient)
+                Stops = GradientStopEditor.FitStops(preset.Gradient.Stops, MaxColorGradient)
             });
         }
 
-        for (int index = 0; index < savedGradients.Count; index++)
-        {
-            ColorGradient gradient = savedGradients[index];
-
-            savedGradients[index] = gradient with
-            {
-                Stops = FitStops(gradient.Stops, MaxColorGradient)
-            };
-        }
-
+        savedGradientStore.FitStopCount(MaxColorGradient, GradientStopEditor.FitStops);
         BuildSavedGradientButtons();
 
-        if (stops.Count <= MaxColorGradient) return;
-
-        IReadOnlyList<CoreGradientStop> limited = FitStops(stops, MaxColorGradient);
-
-        stops.Clear();
-        stops.AddRange(limited);
-
-        selectedStopIndex = Math.Clamp(selectedStopIndex, 0, stops.Count - 1);
+        if (!stopEditor.FitMaximum(MaxColorGradient)) return;
 
         CommitStops();
     }
 
-    private static IReadOnlyList<CoreGradientStop> FitStops(IReadOnlyList<CoreGradientStop> source, int maximum)
-    {
-        if (source.Count <= maximum) return source.ToArray();
-
-        List<CoreGradientStop> result = new (maximum);
-
-        for (int index = 0; index < maximum; index++)
-        {
-            int sourceIndex = (int)Math.Round(index * (source.Count - 1d) / (maximum - 1d));
-
-            result.Add(source[sourceIndex]);
-        }
-
-        return result;
-    }
-
     private void BuildGradientPresetActions()
     {
-        GradientPresetActions.Children.Clear();
+        gradientPresetActions.Clear();
 
-        (string, string, ColorPreset)[] buttons =
+        (string Key, string Description, ColorPreset Preset)[] actions =
         [
             (ColorPickerImageKeys.PresetWarm, "Тёплый оттенок", ColorPreset.Warm),
             (ColorPickerImageKeys.PresetVintage, "Винтаж", ColorPreset.Vintage),
@@ -422,9 +337,13 @@ public partial class ColorPickerGradientPanel : ContentView
             (ColorPickerImageKeys.PresetInvert, "Инверсия", ColorPreset.Invert)
         ];
 
-        foreach ((string key, string title, ColorPreset preset) in buttons)
+        foreach ((string Key, string Description, ColorPreset Preset) action in actions)
         {
-            AddChoiceButton(GradientPresetActions, key, title, false, () => PresetRequested?.Invoke(ColorEffects.Preset(preset)));
+            gradientPresetActions.Add(new ColorPickerPresetActionItem(
+                action.Key, 
+                action.Description, 
+                ColorPickerImages.Get(action.Key), 
+                action.Preset));
         }
     }
 
@@ -446,12 +365,9 @@ public partial class ColorPickerGradientPanel : ContentView
 
         if (normalized.Repeat && normalized.Reflect) normalized = normalized with { Reflect = false };
 
-        normalized = normalized with { Stops = FitStops(normalized.Stops, MaxColorGradient) };
+        normalized = normalized with { Stops = GradientStopEditor.FitStops(normalized.Stops, MaxColorGradient) };
 
-        stops.Clear();
-        stops.AddRange(normalized.Stops);
-
-        selectedStopIndex = Math.Clamp(selectedStopIndex, 0, stops.Count - 1);
+        stopEditor.Replace(normalized.Stops, MaxColorGradient);
 
         isUpdating = true;
 
@@ -461,8 +377,8 @@ public partial class ColorPickerGradientPanel : ContentView
         isUpdating = false;
 
         UpdateGeometryVisibility(normalized.Type);
-        GeometryControl.SetGradient(normalized);
 
+        if (GeometryControl.IsVisible) GeometryControl.SetGradient(normalized);
         if (renderedGradientType != normalized.Type) BuildGradientTypeChoices();
         if (renderedInterpolation != normalized.Interpolation) BuildInterpolationChoices();
 
@@ -478,13 +394,7 @@ public partial class ColorPickerGradientPanel : ContentView
     /// </summary>
     public void SetActiveStopColor(ColorRgba color)
     {
-        if (stops.Count == 0) return;
-
-        int index = Math.Clamp(selectedStopIndex, 0, stops.Count - 1);
-
-        stops[index] = stops[index] with { Color = color.Clamp() };
-
-        CommitStops();
+        if (stopEditor.SetSelectedColor(color)) CommitStops();
     }
 
     /// <summary>
@@ -492,26 +402,7 @@ public partial class ColorPickerGradientPanel : ContentView
     /// </summary>
     public void SaveSelectedGradient()
     {
-        if (MaxSaveGradient <= 0) return;
-
-        ColorGradient snapshot = SelectedGradient with { Stops = stops.ToArray() };
-
-        int existing = savedGradients.FindIndex(item => AreGradientsEqual(item, snapshot));
-
-        if (existing >= 0)
-        {
-            savedGradients.RemoveAt(existing);
-            savedGradientNames.RemoveAt(existing);
-        }
-
-        while (savedGradients.Count >= MaxSaveGradient)
-        {
-            savedGradients.RemoveAt(0);
-            savedGradientNames.RemoveAt(0);
-        }
-
-        savedGradients.Add(snapshot);
-        savedGradientNames.Add("Мой градиент");
+        if (!savedGradientStore.Save(SelectedGradient with { Stops = stopEditor.Snapshot() }, MaxSaveGradient)) return;
 
         BuildSavedGradientButtons();
 
@@ -523,41 +414,15 @@ public partial class ColorPickerGradientPanel : ContentView
     /// </summary>
     public void SetSavedGradients(IEnumerable<ColorGradient> gradients)
     {
-        ArgumentNullException.ThrowIfNull(gradients);
-
-        savedGradients.Clear();
-        savedGradientNames.Clear();
-
-        foreach (var gradient in gradients)
-        {
-            if (MaxSaveGradient <= 0) break;
-            if (savedGradients.Count >= MaxSaveGradient)
-            {
-                savedGradients.RemoveAt(0);
-                savedGradientNames.RemoveAt(0);
-            }
-
-            ColorGradient normalized = gradient.Normalize();
-            ColorGradient fitted = normalized with { Stops = FitStops(normalized.Stops, MaxColorGradient) };
-
-            savedGradients.Add(fitted);
-            savedGradientNames.Add($"{GetGradientTypeName(fitted.Type)} · {fitted.Stops.Count} цветов");
-        }
-
+        savedGradientStore.Replace(
+            gradients,
+            MaxSaveGradient,
+            MaxColorGradient,
+            GradientStopEditor.FitStops,
+            GetGradientTypeName);
         BuildSavedGradientButtons();
         SavedGradientsChanged?.Invoke(SavedGradients);
     }
-
-    private static bool AreGradientsEqual(ColorGradient left, ColorGradient right) =>
-        left.Type == right.Type &&
-        left.Interpolation == right.Interpolation &&
-        left.AngleDegrees == right.AngleDegrees &&
-        left.CenterX == right.CenterX &&
-        left.CenterY == right.CenterY &&
-        left.Radius == right.Radius &&
-        left.Repeat == right.Repeat &&
-        left.Reflect == right.Reflect &&
-        left.Stops.SequenceEqual(right.Stops);
 
     private static LinearGradientBrush CreateGradientPreviewBrush(ColorGradient gradient)
     {
@@ -569,7 +434,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
         foreach (CoreGradientStop stop in gradient.Stops)
             brush.GradientStops.Add(
-                new Microsoft.Maui.Controls.GradientStop(new Color(stop.Color.R, stop.Color.G, stop.Color.B, stop.Color.A), stop.Offset));
+                new MauiGradientStop(new Color(stop.Color.R, stop.Color.G, stop.Color.B, stop.Color.A), stop.Offset));
 
         return brush;
     }
@@ -596,7 +461,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
         gradientSwatches.Clear();
         SavedGradientLayout.ItemsSource = gradientSwatches;
-        SavedGradientsTitle.Text = $"Градиенты · сохранено {savedGradients.Count}/{MaxSaveGradient}";
+        SavedGradientsTitle.Text = $"Градиенты · сохранено {savedGradientStore.Count}/{MaxSaveGradient}";
 
         for (int index = 0; index < defaultGradients.Count; index++)
         {
@@ -609,13 +474,14 @@ public partial class ColorPickerGradientPanel : ContentView
                 preset.Gradient));
         }
 
-        for (int index = 0; index < savedGradients.Count; index++)
+        for (int index = 0; index < savedGradientStore.Entries.Count; index++)
         {
-            ColorGradient gradient = savedGradients[index];
+            SavedGradientEntry entry = savedGradientStore.Entries[index];
+            ColorGradient gradient = entry.Gradient;
 
             gradientSwatches.Add(new GradientSwatchItem(
                 CreateGradientPreviewBrush(gradient),
-                $"{savedGradientNames[index]}. {gradient.Stops.Count} цветовых точек. Пользовательское сохранение.",
+                $"{entry.Name}. {gradient.Stops.Count} цветовых точек. Пользовательское сохранение.",
                 $"SavedGradient_{index}_{gradient.Type}",
                 gradient));
         }
@@ -666,7 +532,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
         int stopCount = random.Next(2, MaxColorGradient + 1);
 
-        if (MaxColorGradient > 2 && stopCount == stops.Count) stopCount = stopCount == MaxColorGradient ? 2 : stopCount + 1;
+        if (MaxColorGradient > 2 && stopCount == stopEditor.Count) stopCount = stopCount == MaxColorGradient ? 2 : stopCount + 1;
 
         GradientType type = types[random.Next(types.Length)];
 
@@ -678,6 +544,7 @@ public partial class ColorPickerGradientPanel : ContentView
         }
 
         ColorInterpolation interpolation = interpolations[random.Next(interpolations.Length)];
+
         ColorGradient generated = RandomColorGenerator.GenerateGradient(new GradientRandomCriteria
         {
             StopCount = stopCount,
@@ -687,7 +554,9 @@ public partial class ColorPickerGradientPanel : ContentView
             MaxAngle = 360,
             Harmonious = random.Next(2) == 0
         }, random);
+
         int tilingMode = random.Next(3);
+
         ColorGradient gradient = generated with
         {
             AngleDegrees = random.Next(0, 360),
@@ -754,80 +623,150 @@ public partial class ColorPickerGradientPanel : ContentView
     {
         if (RepeatButton is null || ReflectButton is null) return;
 
-        Color accent = ColorPickerColors.Get(ColorPickerColorKeys.Accent);
-        Color selectedSurface = ColorPickerColors.ForTheme(ColorPickerColorKeys.AccentSoftLight, ColorPickerColorKeys.AccentSoftDark);
-        
-        RepeatButton.BackgroundColor = SelectedGradient.Repeat ? selectedSurface : Colors.Transparent;
-        RepeatButton.BorderColor = SelectedGradient.Repeat ? accent : Colors.Transparent;
-        RepeatButton.BorderWidth = SelectedGradient.Repeat ? 1 : 0;
-        ReflectButton.BackgroundColor = SelectedGradient.Reflect ? selectedSurface : Colors.Transparent;
-        ReflectButton.BorderColor = SelectedGradient.Reflect ? accent : Colors.Transparent;
-        ReflectButton.BorderWidth = SelectedGradient.Reflect ? 1 : 0;
+        VisualStateManager.GoToState(RepeatButton, SelectedGradient.Repeat ? "Selected" : "Normal");
+        VisualStateManager.GoToState(ReflectButton, SelectedGradient.Reflect ? "Selected" : "Normal");
     }
 
     private void CommitGradient(ColorGradient gradient)
     {
         isUpdating = true;
 
-        SetValue(SelectedGradientProperty, gradient with { Stops = stops.ToArray() });
+        SetValue(SelectedGradientProperty, gradient with { Stops = stopEditor.Snapshot() });
 
         isUpdating = false;
 
-        GeometryControl.SetGradient(SelectedGradient);
+        if (GeometryControl.IsVisible) GeometryControl.SetGradient(SelectedGradient);
+
         RefreshPreview();
         GradientChanged?.Invoke(SelectedGradient);
     }
 
-    private void CommitStops() => CommitGradient(SelectedGradient with { Stops = stops.ToArray() });
+    private void CommitStops() => CommitGradient(SelectedGradient with { Stops = stopEditor.Snapshot() });
 
-    private void OnStartInteraction(object? sender, TouchEventArgs e)
+    private void OnGradientPointerPressed(object? sender, PointerEventArgs e)
     {
         StopHoldTimer();
 
-        PointF[] touches = e.Touches.ToArray();
+        Point? point = e.GetPosition(GradientStopCanvas);
 
-        if (touches.Length == 0 || GradientStopCanvas.Width <= 0) return;
+        if (point is null || GradientStopCanvas.Width <= 0) return;
 
-        lastPointer = new Point(touches[0].X, touches[0].Y);
+        lastPointer = point.Value;
+        panStartPoint = lastPointer;
+        currentPressMoved = false;
+        currentPressLongPressed = false;
 
         float position = Math.Clamp((float)(lastPointer.X / GradientStopCanvas.Width), 0f, 1f);
-        int nearest = FindNearestStop(position);
+        int nearest = stopEditor.FindNearest(position);
+        bool touchedExistingStop = nearest >= 0 &&
+            Math.Abs(stopEditor.Stops[nearest].Offset - position) * GradientStopCanvas.Width <= 23;
 
-        if (nearest >= 0 && Math.Abs(stops[nearest].Offset - position) * GradientStopCanvas.Width <= 23) SelectStop(nearest);
-        else AddStopAt(position);
+        if (touchedExistingStop)
+        {
+            SelectStop(nearest);
+
+            currentPressStopIndex = nearest;
+        }
+        else
+        {
+            AddStopAt(position);
+
+            currentPressStopIndex = stopEditor.SelectedIndex;
+        }
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        double tapDx = lastPointer.X - previousTapPoint.X;
+        double tapDy = lastPointer.Y - previousTapPoint.Y;
+        currentPressIsDoubleTap = touchedExistingStop &&
+            previousTapAt != default &&
+            currentPressStopIndex == previousTapStopIndex &&
+            now - previousTapAt <= TimeSpan.FromMilliseconds(360) &&
+            Math.Sqrt(tapDx * tapDx + tapDy * tapDy) <= 24;
+
+        if (currentPressIsDoubleTap)
+        {
+            previousTapAt = default;
+            previousTapStopIndex = -1;
+        }
 
         isDragging = true;
 
         StartHoldTimer();
     }
 
-    private void OnDragInteraction(object? sender, TouchEventArgs e)
+    private void OnGradientPanUpdated(object? sender, PanUpdatedEventArgs e)
     {
-        PointF[] touches = e.Touches.ToArray();
-
-        if (!isDragging || touches.Length == 0 || GradientStopCanvas.Width <= 0) return;
-
-        PointF point = touches[0];
-        double dx = point.X - lastPointer.X;
-        double dy = point.Y - lastPointer.Y;
-
-        if (Math.Sqrt(dx * dx + dy * dy) > 6)
+        if (!isDragging || GradientStopCanvas.Width <= 0) return;
+        if (e.StatusType == GestureStatus.Started)
         {
+            panStartPoint = lastPointer;
+            currentPressMoved = true;
+            currentPressIsDoubleTap = false;
+            previousTapAt = default;
+            previousTapStopIndex = -1;
+
             StopHoldTimer();
 
-            lastPointer = new Point(point.X, point.Y);
+            return;
         }
+        if (e.StatusType != GestureStatus.Running) return;
 
-        float position = Math.Clamp((float)(point.X / GradientStopCanvas.Width), 0.001f, 0.999f);
+        double x = panStartPoint.X + e.TotalX;
+        lastPointer = new Point(x, panStartPoint.Y + e.TotalY);
+
+        float position = Math.Clamp((float)(x / GradientStopCanvas.Width), 0.001f, 0.999f);
 
         MoveSelectedStop(position);
     }
 
-    private void OnEndInteraction(object? sender, TouchEventArgs e)
+    private void OnGradientPointerReleased(object? sender, PointerEventArgs e) => CompleteGradientPointerInteraction();
+
+    private void OnGradientPointerExited(object? sender, PointerEventArgs e)
     {
+        if (!isDragging) return;
+
+        currentPressMoved = true;
+        currentPressIsDoubleTap = false;
+        previousTapAt = default;
+        previousTapStopIndex = -1;
+
+        CompleteGradientPointerInteraction();
+    }
+
+    private void CompleteGradientPointerInteraction()
+    {
+        bool completedTap = !currentPressMoved && !currentPressLongPressed;
         isDragging = false;
 
         StopHoldTimer();
+
+        if (completedTap && currentPressIsDoubleTap)
+        {
+            int index = currentPressStopIndex;
+
+            if (index >= 0 && index < stopEditor.Count)
+            {
+                if (stopEditor.Count <= 2) SelectStop(index);
+                else RemoveStopAt(index);
+            }
+
+            previousTapAt = default;
+            previousTapStopIndex = -1;
+        }
+        else if (completedTap)
+        {
+            previousTapAt = DateTimeOffset.UtcNow;
+            previousTapPoint = lastPointer;
+            previousTapStopIndex = currentPressStopIndex;
+        }
+        else
+        {
+            previousTapAt = default;
+            previousTapStopIndex = -1;
+        }
+
+        currentPressIsDoubleTap = false;
+        currentPressStopIndex = -1;
     }
 
     private void StartHoldTimer()
@@ -844,7 +783,15 @@ public partial class ColorPickerGradientPanel : ContentView
     {
         StopHoldTimer();
 
-        if (isDragging) ShowStopColorPopup();
+        if (!isDragging) return;
+
+        currentPressLongPressed = true;
+        currentPressIsDoubleTap = false;
+        previousTapAt = default;
+        previousTapStopIndex = -1;
+        isDragging = false;
+
+        ShowStopColorPopup();
     }
 
     private void StopHoldTimer()
@@ -856,28 +803,9 @@ public partial class ColorPickerGradientPanel : ContentView
         holdTimer = null;
     }
 
-    private int FindNearestStop(float position)
-    {
-        int index = -1;
-        float distance = float.MaxValue;
-
-        for (int i = 0; i < stops.Count; i++)
-        {
-            float next = MathF.Abs(stops[i].Offset - position);
-
-            if (next < distance) 
-            { 
-                distance = next; 
-                index = i; 
-            }
-        }
-
-        return index;
-    }
-
     private void SelectStop(int index)
     {
-        selectedStopIndex = Math.Clamp(index, 0, stops.Count - 1);
+        if (!stopEditor.Select(index)) return;
 
         RefreshPreview();
 
@@ -886,45 +814,27 @@ public partial class ColorPickerGradientPanel : ContentView
 
     private void AddStopAt(float offset)
     {
-        if (stops.Count >= MaxColorGradient) return;
-
-        ColorRgba color = SelectedGradient.Sample(offset);
-        CoreGradientStop stop = new (offset, color);
-
-        stops.Add(stop);
-        stops.Sort((a, b) => a.Offset.CompareTo(b.Offset));
-        selectedStopIndex = stops.IndexOf(stop);
+        if (!stopEditor.AddAt(offset, SelectedGradient, MaxColorGradient)) return;
 
         RefreshPreview();
-
         ActiveStopColorChanged?.Invoke(ActiveStopColor);
-
         CommitStops();
     }
 
     private void AddStop()
     {
-        if (stops.Count >= MaxColorGradient) return;
+        if (!stopEditor.AddBetweenSelected(SelectedGradient, MaxColorGradient)) return;
 
-        float offset;
-
-        if (selectedStopIndex < stops.Count - 1) offset = (stops[selectedStopIndex].Offset + stops[selectedStopIndex + 1].Offset) * 0.5f;
-        else offset = (stops[selectedStopIndex - 1].Offset + stops[selectedStopIndex].Offset) * 0.5f;
-
-        offset = Math.Clamp(offset, 0.001f, 0.999f);
-
-        AddStopAt(offset);
+        RefreshPreview();
+        ActiveStopColorChanged?.Invoke(ActiveStopColor);
+        CommitStops();
     }
 
-    private void RemoveSelectedStop() =>  RemoveStopAt(selectedStopIndex);
+    private void RemoveSelectedStop() => RemoveStopAt(stopEditor.SelectedIndex);
 
     private void RemoveStopAt(int index)
     {
-        if (stops.Count <= 2 || index < 0 || index >= stops.Count) return;
-
-        stops.RemoveAt(index);
-
-        selectedStopIndex = Math.Clamp(index, 0, stops.Count - 1);
+        if (!stopEditor.RemoveAt(index)) return;
 
         RefreshPreview();
         ActiveStopColorChanged?.Invoke(ActiveStopColor);
@@ -933,19 +843,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
     private void MoveSelectedStop(float offset)
     {
-        if (stops.Count < 2) return;
-
-        offset = Math.Clamp(offset, 0.001f, 0.999f);
-
-        CoreGradientStop stop = stops[selectedStopIndex] with { Offset = offset };
-
-        stops.RemoveAt(selectedStopIndex);
-        stops.Add(stop);
-        stops.Sort((a, b) => a.Offset.CompareTo(b.Offset));
-
-        selectedStopIndex = stops.IndexOf(stop);
-
-        CommitStops();
+        if (stopEditor.MoveSelected(offset)) CommitStops();
     }
 
     private void OnAddStopClicked(object? sender, EventArgs e) => AddStop();
@@ -960,15 +858,15 @@ public partial class ColorPickerGradientPanel : ContentView
 
         float trackWidth = Math.Max(1f, (float)GradientStopCanvas.Width - 4f);
         float position = Math.Clamp((float)(point.Value.X - 2f) / trackWidth, 0f, 1f);
-        int nearest = FindNearestStop(position);
+        int nearest = stopEditor.FindNearest(position);
 
         if (nearest < 0) return;
 
-        float pixelDistance = MathF.Abs(stops[nearest].Offset - position) * trackWidth;
+        float pixelDistance = MathF.Abs(stopEditor.Stops[nearest].Offset - position) * trackWidth;
 
         if (pixelDistance > 20f) return;
 
-        if (stops.Count <= 2)
+        if (stopEditor.Count <= 2)
         {
             SelectStop(nearest);
 
@@ -985,7 +883,7 @@ public partial class ColorPickerGradientPanel : ContentView
         if (point is null || GradientStopCanvas.Width <= 0) return;
 
         float position = Math.Clamp((float)(point.Value.X / GradientStopCanvas.Width), 0f, 1f);
-        int nearest = FindNearestStop(position);
+        int nearest = stopEditor.FindNearest(position);
 
         if (nearest >= 0) SelectStop(nearest);
 
@@ -1005,18 +903,30 @@ public partial class ColorPickerGradientPanel : ContentView
 
     private void OnCloseColorPopup(object? sender, EventArgs e) => StopColorPopup.IsVisible = false;
 
+    private void OnPreviewRefreshTick(object? sender, EventArgs e)
+    {
+        previewRefreshTimer?.Stop();
+
+        if (pendingPreviewGradient is not ColorGradient gradient) return;
+
+        pendingPreviewGradient = null;
+
+        drawable.SetGradient(gradient, stopEditor.SelectedIndex);
+        GradientStopCanvas?.Invalidate();
+    }
+
     private void RefreshPreview()
     {
-        drawable.SetGradient(SelectedGradient with { Stops = stops.ToArray() }, selectedStopIndex);
-        GradientStopCanvas.Invalidate();
+        pendingPreviewGradient = SelectedGradient;
 
-        if (stops.Count == 0) return;
+        if (previewRefreshTimer is not null && !previewRefreshTimer.IsRunning) previewRefreshTimer.Start();
+        if (stopEditor.Count == 0) return;
 
-        CoreGradientStop selected = stops[Math.Clamp(selectedStopIndex, 0, stops.Count - 1)];
+        CoreGradientStop selected = stopEditor.Stops[stopEditor.SelectedIndex];
 
-        SelectedStopLabel.Text = $"Точка {selectedStopIndex + 1} · {selected.Color.ToHex()}";
-        StopCountLabel.Text = $"{stops.Count} / {MaxColorGradient}";
-        AddStopButton.IsEnabled = stops.Count < MaxColorGradient;
-        RemoveStopButton.IsEnabled = stops.Count > 2;
+        SelectedStopLabel.Text = $"Точка {stopEditor.SelectedIndex + 1} · {selected.Color.ToHex()}";
+        StopCountLabel.Text = $"{stopEditor.Count} / {MaxColorGradient}";
+        AddStopButton.IsEnabled = stopEditor.Count < MaxColorGradient;
+        RemoveStopButton.IsEnabled = stopEditor.Count > 2;
     }
 }
