@@ -8,6 +8,8 @@ namespace ColorCoreLib.Services;
 /// </summary>
 public static class ColorMath
 {
+    private const float AchromaticSaturation = 1e-4f;
+
     /// <summary>
     /// Computes Euclidean distance in normalized RGB space.
     /// </summary>
@@ -26,29 +28,33 @@ public static class ColorMath
     {
         t = ColorRgba.Clamp01(t);
 
-        if (space == ColorInterpolation.Hsl)
+        switch (space)
         {
-            (float Hue, float Saturation, float Lightness) ah = a.ToHsl();
-            (float Hue, float Saturation, float Lightness) bh = b.ToHsl();
-            float delta = ((bh.Hue - ah.Hue + 540) % 360) - 180;
+            case ColorInterpolation.Hsl:
+                (float Hue, float Saturation, float Lightness) ah = a.ToHsl();
+                (float Hue, float Saturation, float Lightness) bh = b.ToHsl();
 
-            return ColorRgba.FromHsl(
-                ah.Hue + delta * t,
-                ah.Saturation + (bh.Saturation - ah.Saturation) * t,
-                ah.Lightness + (bh.Lightness - ah.Lightness) * t,
-                a.A + (b.A - a.A) * t);
+                if (ah.Saturation < AchromaticSaturation) ah.Hue = bh.Hue;
+                else if (bh.Saturation < AchromaticSaturation) bh.Hue = ah.Hue;
+
+                float delta = ((bh.Hue - ah.Hue + 540) % 360) - 180;
+
+                return ColorRgba.FromHsl(
+                    ah.Hue + delta * t,
+                    ah.Saturation + (bh.Saturation - ah.Saturation) * t,
+                    ah.Lightness + (bh.Lightness - ah.Lightness) * t,
+                    a.A + (b.A - a.A) * t);
+            case ColorInterpolation.Oklab:
+                return a.InterpolateOklab(b, t);
+            case ColorInterpolation.LinearRgb:
+                float r = ColorRgba.EncodeSrgb(ColorRgba.Linearize(a.R) + (ColorRgba.Linearize(b.R) - ColorRgba.Linearize(a.R)) * t);
+                float g = ColorRgba.EncodeSrgb(ColorRgba.Linearize(a.G) + (ColorRgba.Linearize(b.G) - ColorRgba.Linearize(a.G)) * t);
+                float blue = ColorRgba.EncodeSrgb(ColorRgba.Linearize(a.B) + (ColorRgba.Linearize(b.B) - ColorRgba.Linearize(a.B)) * t);
+
+                return new(r, g, blue, a.A + (b.A - a.A) * t);
+            default:
+                return ColorRgba.Lerp(a, b, t);
         }
-        if (space == ColorInterpolation.Oklab) return a.InterpolateOklab(b, t);
-        if (space == ColorInterpolation.LinearRgb)
-        {
-            float r = ColorRgba.EncodeSrgb(ColorRgba.Linearize(a.R) + (ColorRgba.Linearize(b.R) - ColorRgba.Linearize(a.R)) * t);
-            float g = ColorRgba.EncodeSrgb(ColorRgba.Linearize(a.G) + (ColorRgba.Linearize(b.G) - ColorRgba.Linearize(a.G)) * t);
-            float blue = ColorRgba.EncodeSrgb(ColorRgba.Linearize(a.B) + (ColorRgba.Linearize(b.B) - ColorRgba.Linearize(a.B)) * t);
-
-            return new (r, g, blue, a.A + (b.A - a.A) * t);
-        }
-
-        return ColorRgba.Lerp(a, b, t);
     }
 
     private static ColorRgba InterpolateOklab(this ColorRgba a, ColorRgba b, float t)
@@ -102,7 +108,10 @@ public static class ColorMath
     {
         if (foreground.ContrastRatio(background) >= minimumRatio) return foreground;
 
-        ColorRgba target = foreground.Luminance > background.Luminance ? ColorRgba.White : ColorRgba.Black;
+        ColorRgba preferred = foreground.Luminance > background.Luminance ? ColorRgba.White : ColorRgba.Black;
+        ColorRgba opposite = preferred == ColorRgba.White ? ColorRgba.Black : ColorRgba.White;
+        float preferredRatio = preferred.ContrastRatio(background);
+        ColorRgba target = preferredRatio >= minimumRatio || preferredRatio >= opposite.ContrastRatio(background) ? preferred : opposite;
         float low = 0f; 
         float high = 1f;
 

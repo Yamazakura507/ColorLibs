@@ -94,6 +94,15 @@ public partial class ColorPickerGradientPanel : ContentView
     }
 
     /// <summary>
+    /// Gets or sets whether numeric RGBA entries are displayed in the contextual stop-color editor.
+    /// </summary>
+    public bool ShowChannelEntries
+    {
+        get => (bool)GetValue(ShowChannelEntriesProperty);
+        set => SetValue(ShowChannelEntriesProperty, value);
+    }
+
+    /// <summary>
     /// Gets the user-saved gradients in oldest-to-newest order. Built-in presets are excluded.
     /// </summary>
     public IReadOnlyList<ColorGradient> SavedGradients => savedGradientStore.Gradients;
@@ -131,6 +140,15 @@ public partial class ColorPickerGradientPanel : ContentView
         propertyChanged: OnMaxSaveGradientChanged,
         coerceValue: (_, value) => Math.Clamp((int)value, 0, 256));
 
+    public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
+        nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerGradientPanel), true,
+        propertyChanged: (bindable, _, value) =>
+        {
+            ColorPickerGradientPanel control = (ColorPickerGradientPanel)bindable;
+
+            if (control.StopColorEditor is not null) control.StopColorEditor.ShowChannelEntries = (bool)value;
+        });
+
     /// <summary>
     /// Gets the built-in designer gradients. These are presets, not user-saved items.
     /// </summary>
@@ -160,6 +178,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
         AngleControl.ValueChanged += OnAngleChanged;
         GeometryControl.GradientChanged += OnGeometryChanged;
+        StopColorEditor.ShowChannelEntries = ShowChannelEntries;
         StopColorEditor.ColorChanged += OnStopColorChanged;
 
         UpdateRepeatReflectButtons();
@@ -367,23 +386,26 @@ public partial class ColorPickerGradientPanel : ContentView
 
         normalized = normalized with { Stops = GradientStopEditor.FitStops(normalized.Stops, MaxColorGradient) };
 
-        stopEditor.Replace(normalized.Stops, MaxColorGradient);
-
         isUpdating = true;
 
-        SetValue(SelectedGradientProperty, normalized);
+        try
+        {
+            stopEditor.Replace(normalized.Stops, MaxColorGradient);
+            SetValue(SelectedGradientProperty, normalized);
+            AngleControl.Value = normalized.AngleDegrees;
+            UpdateGeometryVisibility(normalized.Type);
 
-        AngleControl.Value = normalized.AngleDegrees;
-        isUpdating = false;
+            if (GeometryControl.IsVisible) GeometryControl.SetGradient(normalized);
+            if (renderedGradientType != normalized.Type) BuildGradientTypeChoices();
+            if (renderedInterpolation != normalized.Interpolation) BuildInterpolationChoices();
 
-        UpdateGeometryVisibility(normalized.Type);
-
-        if (GeometryControl.IsVisible) GeometryControl.SetGradient(normalized);
-        if (renderedGradientType != normalized.Type) BuildGradientTypeChoices();
-        if (renderedInterpolation != normalized.Interpolation) BuildInterpolationChoices();
-
-        UpdateRepeatReflectButtons();
-        RefreshPreview();
+            UpdateRepeatReflectButtons();
+            RefreshPreview();
+        }
+        finally
+        {
+            isUpdating = false;
+        }
 
         if (raiseEvent) GradientChanged?.Invoke(SelectedGradient);
         else ActiveStopColorChanged?.Invoke(ActiveStopColor);
@@ -414,12 +436,7 @@ public partial class ColorPickerGradientPanel : ContentView
     /// </summary>
     public void SetSavedGradients(IEnumerable<ColorGradient> gradients)
     {
-        savedGradientStore.Replace(
-            gradients,
-            MaxSaveGradient,
-            MaxColorGradient,
-            GradientStopEditor.FitStops,
-            GetGradientTypeName);
+        savedGradientStore.Replace(gradients, MaxSaveGradient, MaxColorGradient, GradientStopEditor.FitStops, GetGradientTypeName);
         BuildSavedGradientButtons();
         SavedGradientsChanged?.Invoke(SavedGradients);
     }
@@ -433,8 +450,7 @@ public partial class ColorPickerGradientPanel : ContentView
         };
 
         foreach (CoreGradientStop stop in gradient.Stops)
-            brush.GradientStops.Add(
-                new MauiGradientStop(new Color(stop.Color.R, stop.Color.G, stop.Color.B, stop.Color.A), stop.Offset));
+            brush.GradientStops.Add(new MauiGradientStop(new Color(stop.Color.R, stop.Color.G, stop.Color.B, stop.Color.A), stop.Offset));
 
         return brush;
     }
@@ -460,7 +476,7 @@ public partial class ColorPickerGradientPanel : ContentView
         if (SavedGradientLayout is null) return;
 
         gradientSwatches.Clear();
-        SavedGradientLayout.ItemsSource = gradientSwatches;
+        BindableLayout.SetItemsSource(SavedGradientLayout, gradientSwatches);
         SavedGradientsTitle.Text = $"Градиенты · сохранено {savedGradientStore.Count}/{MaxSaveGradient}";
 
         for (int index = 0; index < defaultGradients.Count; index++)
@@ -485,41 +501,11 @@ public partial class ColorPickerGradientPanel : ContentView
                 $"SavedGradient_{index}_{gradient.Type}",
                 gradient));
         }
-
-        UpdateSavedGradientLayoutHeight();
     }
 
     private void OnGradientItemTapped(object? sender, TappedEventArgs e)
     {
         if (sender is BindableObject { BindingContext: GradientSwatchItem item }) SetGradient(item.Gradient);
-    }
-
-    /// <summary>
-    /// Adjusts the grid column count and measured height to fit every wrapped row.
-    /// </summary>
-    private void OnSavedGradientLayoutSizeChanged(object? sender, EventArgs e) => UpdateSavedGradientLayoutHeight();
-
-    private void UpdateSavedGradientLayoutHeight()
-    {
-        if (SavedGradientLayout is null || SavedGradientItemsLayout is null) return;
-
-        const double itemWidth = 68;
-        const double itemHeight = 40;
-        const double horizontalSpacing = 6;
-        const double verticalSpacing = 6;
-
-        double availableWidth = SavedGradientLayout.Width;
-
-        if (availableWidth <= 0) return;
-
-        int columns = Math.Max(1, (int)Math.Floor((availableWidth + horizontalSpacing) / (itemWidth + horizontalSpacing)));
-
-        if (SavedGradientItemsLayout.Span != columns) SavedGradientItemsLayout.Span = columns;
-
-        int rows = gradientSwatches.Count == 0 ? 0 : (int)Math.Ceiling(gradientSwatches.Count / (double)columns);
-        double requiredHeight = rows == 0 ? 0 : rows * itemHeight + (rows - 1) * verticalSpacing;
-
-        if (Math.Abs(SavedGradientLayout.HeightRequest - requiredHeight) > 0.5) SavedGradientLayout.HeightRequest = requiredHeight;
     }
 
     private void OnSaveGradientClicked(object? sender, EventArgs e) => SaveSelectedGradient();
@@ -631,13 +617,19 @@ public partial class ColorPickerGradientPanel : ContentView
     {
         isUpdating = true;
 
-        SetValue(SelectedGradientProperty, gradient with { Stops = stopEditor.Snapshot() });
+        try
+        {
+            SetValue(SelectedGradientProperty, gradient with { Stops = stopEditor.Snapshot() });
 
-        isUpdating = false;
+            if (GeometryControl.IsVisible) GeometryControl.SetGradient(SelectedGradient);
 
-        if (GeometryControl.IsVisible) GeometryControl.SetGradient(SelectedGradient);
+            RefreshPreview();
+        }
+        finally
+        {
+            isUpdating = false;
+        }
 
-        RefreshPreview();
         GradientChanged?.Invoke(SelectedGradient);
     }
 

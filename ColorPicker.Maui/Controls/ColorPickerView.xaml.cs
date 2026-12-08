@@ -53,6 +53,30 @@ public partial class ColorPickerView : ContentView
         set => SetValue(ModeProperty, value);
     }
 
+    public bool ShowModeSelector
+    {
+        get => (bool)GetValue(ShowModeSelectorProperty);
+        set => SetValue(ShowModeSelectorProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether numeric RGBA channel entries are displayed.
+    /// </summary>
+    public bool ShowChannelEntries
+    {
+        get => (bool)GetValue(ShowChannelEntriesProperty);
+        set => SetValue(ShowChannelEntriesProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a custom title for the picker header. When empty, the title follows the active mode.
+    /// </summary>
+    public string? HeaderTitle
+    {
+        get => (string?)GetValue(HeaderTitleProperty);
+        set => SetValue(HeaderTitleProperty, value);
+    }
+
     /// <summary>
     /// Gets or sets the selected color or active gradient-stop color.
     /// </summary>
@@ -119,6 +143,21 @@ public partial class ColorPickerView : ContentView
     /// Gets the currently selected harmony palette.
     /// </summary>
     public IReadOnlyList<ColorRgba> SelectedPalette => PalettePanel.CurrentPalette;
+
+    public static readonly BindableProperty ShowModeSelectorProperty = BindableProperty.Create(
+        nameof(ShowModeSelector), typeof(bool), typeof(ColorPickerView), true,
+        propertyChanged: (bindable, _, value) =>
+            ((ColorPickerView)bindable).ModeTabsGrid.IsVisible = (bool)value);
+
+    public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
+        nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerView), true,
+        propertyChanged: (bindable, _, _) =>
+            ((ColorPickerView)bindable).ApplyChannelEntryVisibility());
+
+    public static readonly BindableProperty HeaderTitleProperty = BindableProperty.Create(
+        nameof(HeaderTitle), typeof(string), typeof(ColorPickerView), null,
+        propertyChanged: (bindable, _, _) =>
+            ((ColorPickerView)bindable).UpdateHeaderTitle());
 
     /// <summary>
     /// Identifies the currently displayed editor mode.
@@ -193,10 +232,14 @@ public partial class ColorPickerView : ContentView
         PalettePanel.PaletteChanged += OnPaletteChanged;
         PalettePanel.UseAsGradientRequested += OnPaletteUseAsGradient;
 
+        ApplyChannelEntryVisibility();
+
         using (SuppressSynchronization())
         {
             ColorPanel.SelectedColor = SelectedColor;
+
             GradientPanel.SetGradient(SelectedGradient, raiseEvent: false);
+            
             PalettePanel.SelectedColor = SelectedColor;
         }
 
@@ -243,7 +286,7 @@ public partial class ColorPickerView : ContentView
     private static void OnSelectedColorChanged(BindableObject bindable, object oldValue, object newValue)
     {
         ColorPickerView control = (ColorPickerView)bindable;
-
+        
         if (newValue is ColorRgba color) control.SynchronizeSelection(color, SelectionOrigin.External);
     }
 
@@ -266,9 +309,33 @@ public partial class ColorPickerView : ContentView
         ColorPickerView control = (ColorPickerView)bindable;
 
         if (control.isSynchronizing || newValue is not ColorGradient gradient) return;
+        if (oldValue is ColorGradient previous && AreGradientsEquivalent(previous, gradient)) return;
 
         Interlocked.Increment(ref control.gradientEffectRequestId);
         control.SynchronizeGradient(gradient, raiseEvents: true);
+    }
+
+    private static bool AreGradientsEquivalent(ColorGradient first, ColorGradient second)
+    {
+        const float epsilon = 0.0001f;
+
+        if (first.Type != second.Type || first.Interpolation != second.Interpolation ||
+            first.Repeat != second.Repeat || first.Reflect != second.Reflect ||
+            Math.Abs(first.AngleDegrees - second.AngleDegrees) > epsilon ||
+            Math.Abs(first.CenterX - second.CenterX) > epsilon ||
+            Math.Abs(first.CenterY - second.CenterY) > epsilon ||
+            Math.Abs(first.Radius - second.Radius) > epsilon ||
+            first.Stops.Count != second.Stops.Count) return false;
+
+        for (int i = 0; i < first.Stops.Count; i++)
+        {
+            CoreGradientStop left = first.Stops[i];
+            CoreGradientStop right = second.Stops[i];
+
+            if (Math.Abs(left.Offset - right.Offset) > epsilon || !left.Color.Equals(right.Color)) return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -478,6 +545,27 @@ public partial class ColorPickerView : ContentView
         }
     }
 
+    private void ApplyChannelEntryVisibility()
+    {
+        if (ColorPanel is not null) ColorPanel.ShowChannelEntries = ShowChannelEntries;
+        if (GradientPanel is not null) GradientPanel.ShowChannelEntries = ShowChannelEntries;
+    }
+
+    private void UpdateHeaderTitle()
+    {
+        if (ModeTitleLabel is null) return;
+
+        ModeTitleLabel.Text = string.IsNullOrWhiteSpace(HeaderTitle)
+            ? Mode switch
+            {
+                ColorPickerMode.Color => "ОДНОЦВЕТНЫЙ РЕЖИМ",
+                ColorPickerMode.Gradient => "ГРАДИЕНТ",
+                ColorPickerMode.Palette => "ПАЛИТРА",
+                _ => "ЦВЕТ"
+            }
+            : HeaderTitle!.Trim().ToUpperInvariant();
+    }
+
     private void UpdateModeVisuals()
     {
         bool colorMode = Mode == ColorPickerMode.Color;
@@ -488,6 +576,7 @@ public partial class ColorPickerView : ContentView
         GradientPanel.IsVisible = gradientMode;
         PalettePanel.IsVisible = paletteMode;
 
+        UpdateHeaderTitle();
         ModeDescriptionLabel.Text = Mode switch
         {
             ColorPickerMode.Color => "Выберите сплошной цвет",
@@ -495,7 +584,6 @@ public partial class ColorPickerView : ContentView
             ColorPickerMode.Palette => "Соберите палитру по цветовому кругу",
             _ => "Выберите цвет"
         };
-
         SetModeButtonState(ColorModeButton, colorMode);
         SetModeButtonState(GradientModeButton, gradientMode);
         SetModeButtonState(PaletteModeButton, paletteMode);

@@ -225,7 +225,7 @@ public sealed class ColorAnalyzer : IDisposable
             try 
             { 
                 Directory.Delete(temp, true); 
-            } catch { } 
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { } 
         }
     }
 

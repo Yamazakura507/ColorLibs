@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.ColorChannelSlider"
     x:Name="Root">
-    <Grid ColumnDefinitions="18,*,42" ColumnSpacing="7" HeightRequest="24">
+    <Grid ColumnDefinitions="18,*,Auto" ColumnSpacing="7" HeightRequest="24">
         <Label x:Name="ChannelLabel" Text="R" FontSize="11" FontAttributes="Bold"
                VerticalTextAlignment="Center" HorizontalTextAlignment="Center" />
         <GraphicsView x:Name="TrackCanvas" Grid.Column="1" AutomationId="ColorChannelTrackCanvas"
@@ -13,11 +13,11 @@
                       VerticalOptions="Center" HorizontalOptions="Fill"
                       StartInteraction="OnStartInteraction"
                       DragInteraction="OnDragInteraction" />
-        <Border HeightRequest="23"
+        <Border x:Name="ValueEntryHost" HeightRequest="23"
             WidthRequest="42"
             StrokeThickness="1"
             Stroke="Transparent"
-            StrokeShape="RoundRectangle 6" 
+            StrokeShape="RoundRectangle 6"
             Grid.Column="2"
             Padding="4,0">
             <Entry x:Name="ValueEntry" 

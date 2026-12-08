@@ -1,4 +1,4 @@
-﻿using IKP.ThemeLibs.ColorPicker.Controls;
+﻿using IKP.ThemeLibs.ColorPicker.Controls.Components;
 
 namespace ColorPicker.Maui.Enums
 {

@@ -44,6 +44,16 @@ public partial class ColorChannelSlider : ContentView
     }
 
     /// <summary>
+    /// Gets or sets whether the numeric channel entry is visible.
+    /// The channel track remains available when the entry is hidden.
+    /// </summary>
+    public bool ShowValueEntry
+    {
+        get => (bool)GetValue(ShowValueEntryProperty);
+        set => SetValue(ShowValueEntryProperty, value);
+    }
+
+    /// <summary>
     /// Identifies the channel edited by this control.
     /// </summary>
     public static readonly BindableProperty ChannelProperty = BindableProperty.Create(
@@ -57,6 +67,15 @@ public partial class ColorChannelSlider : ContentView
         nameof(SelectedColor), typeof(ColorRgba), typeof(ColorChannelSlider),
         ColorPickerColors.GetColorRgba(ColorPickerColorKeys.Accent),
         propertyChanged: OnSelectedColorChanged);
+
+    public static readonly BindableProperty ShowValueEntryProperty = BindableProperty.Create(
+        nameof(ShowValueEntry), typeof(bool), typeof(ColorChannelSlider), true,
+        propertyChanged: (bindable, _, value) =>
+        {
+            ColorChannelSlider control = (ColorChannelSlider)bindable;
+
+            if (control.ValueEntryHost is not null) control.ValueEntryHost.IsVisible = (bool)value;
+        });
 
     /// <summary>
     /// Initializes the channel slider and its drawable.

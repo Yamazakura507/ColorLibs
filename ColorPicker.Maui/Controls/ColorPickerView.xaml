@@ -16,11 +16,11 @@
         </ResourceDictionary>
     </ContentView.Resources>
 
-    <Border Style="{StaticResource ColorPickerRootStyle}">
-        <VerticalStackLayout Spacing="10">
+    <VerticalStackLayout Spacing="10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <VerticalStackLayout Spacing="1">
-                    <Label Text="ЦВЕТОВАЯ СТУДИЯ" FontSize="13" FontAttributes="Bold"
+                    <Label x:Name="ModeTitleLabel" Text="ОДНОЦВЕТНЫЙ РЕЖИМ"
+                           FontSize="13" FontAttributes="Bold"
                            Style="{StaticResource ColorPickerTextStyle}" />
                     <Label x:Name="ModeDescriptionLabel" Text="Выберите цвет"
                            Style="{StaticResource ColorPickerMutedTextStyle}" />
@@ -33,6 +33,7 @@
                     <ImageButton Grid.Column="1" Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Swap}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Получить дополнительный цвет"
+                                 SemanticProperties.Description="Получить дополнительный цвет"
                                  Clicked="OnComplementaryClicked" />
                 </Grid>
             </Grid>
@@ -43,7 +44,7 @@
                 <GraphicsView x:Name="GradientPreviewCanvas" HeightRequest="18" />
             </Border>
 
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Grid x:Name="ModeTabsGrid" ColumnDefinitions="*,*,*" ColumnSpacing="6">
                 <Button x:Name="ColorModeButton" Text="Цвет"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.ColorMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
@@ -124,6 +125,5 @@
             <controls:ColorPickerColorPanel x:Name="ColorPanel" />
             <controls:ColorPickerGradientPanel x:Name="GradientPanel" IsVisible="False" />
             <controls:ColorPickerPalettePanel x:Name="PalettePanel" IsVisible="False" />
-        </VerticalStackLayout>
-    </Border>
+    </VerticalStackLayout>
 </ContentView>

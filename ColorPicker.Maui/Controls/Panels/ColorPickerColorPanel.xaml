@@ -17,8 +17,7 @@
         </ResourceDictionary>
     </ContentView.Resources>
 
-    <Border Style="{StaticResource ColorPickerPanelStyle}">
-        <VerticalStackLayout Spacing="8">
+    <VerticalStackLayout Spacing="8">
             <controls:ColorFieldView x:Name="ColorField" HeightRequest="158" />
             <controls:HueStripView x:Name="HueStrip" HeightRequest="18" />
 
@@ -28,12 +27,23 @@
                         StrokeShape="RoundRectangle 8" />
                 <VerticalStackLayout Grid.Column="1" WidthRequest="116" Spacing="5">
                     <Label Text="Цветовой код" Style="{StaticResource ColorPickerMutedTextStyle}" />
-                    <Border HeightRequest="30"
+                    <Border x:Name="HexBorder"
+                            HeightRequest="30"
                             WidthRequest="116"
                             StrokeThickness="1"
                             Stroke="Transparent"
                             StrokeShape="RoundRectangle 6"
                             Padding="4,0">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="HexValidation">
+                                <VisualState x:Name="HexValid" />
+                                <VisualState x:Name="HexInvalid">
+                                    <VisualState.Setters>
+                                        <Setter Property="Stroke" Value="#E5484D" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
                         <Entry x:Name="HexEntry"
                                FontSize="10"
                                MinimumHeightRequest="0"
@@ -42,6 +52,8 @@
                                VerticalTextAlignment="Center"
                                HorizontalTextAlignment="Center"
                                Placeholder="#RRGGBB"
+                               SemanticProperties.Description="Цветовой код"
+                               SemanticProperties.Hint="Формат #RRGGBB или #RRGGBBAA"
                                MaxLength="9"
                                TextChanged="OnHexChanged" />
                     </Border>
@@ -50,6 +62,7 @@
                              Style="{StaticResource ColorPickerIconButtonStyle}"
                              Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Eyedropper}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                              ToolTipProperties.Text="Пипетка: выбрать пиксель рабочего стола"
+                             SemanticProperties.Description="Пипетка: выбрать пиксель рабочего стола"
                              Clicked="OnEyedropperClicked" />
             </Grid>
 
@@ -83,6 +96,7 @@
                     <ImageButton Grid.Column="1" Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Save}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Сохранить текущий цвет"
+                                 SemanticProperties.Description="Сохранить текущий цвет"
                                  Clicked="OnSaveColorClicked" />
                 </Grid>
                 <FlexLayout x:Name="SwatchLayout" Direction="Row" Wrap="Wrap"
@@ -100,6 +114,5 @@
                     </BindableLayout.ItemTemplate>
                 </FlexLayout>
             </VerticalStackLayout>
-        </VerticalStackLayout>
-    </Border>
+    </VerticalStackLayout>
 </ContentView>

@@ -16,8 +16,7 @@
     </ContentView.Resources>
 
     <Grid>
-        <Border Style="{StaticResource ColorPickerPanelStyle}">
-            <VerticalStackLayout Spacing="8">
+        <VerticalStackLayout Spacing="8">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="ЦВЕТОВАЯ ГАРМОНИЯ" Style="{StaticResource ColorPickerTextStyle}" />
@@ -28,6 +27,7 @@
                                  Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Random}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Случайная цветовая основа"
+                                 SemanticProperties.Description="Случайная цветовая основа"
                                  Clicked="OnRandomizeClicked" />
                 </Grid>
 
@@ -84,10 +84,10 @@
                                  Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.GradientApply}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Использовать палитру как градиент"
+                                 SemanticProperties.Description="Использовать палитру как градиент"
                                  Clicked="OnUseAsGradientClicked" />
                 </Grid>
-            </VerticalStackLayout>
-        </Border>
+        </VerticalStackLayout>
 
         <Grid x:Name="PaletteColorPopup" IsVisible="False" ZIndex="10"
               BackgroundColor="{StaticResource ColorPicker.Colors.Overlay}" Padding="12">
@@ -107,6 +107,7 @@
                                          Padding="5"
                                          Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Check}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                          ToolTipProperties.Text="Готово"
+                                         SemanticProperties.Description="Готово"
                                          Clicked="OnClosePaletteColorPopup" />
                         </Grid>
                         <controls:ColorPickerColorPanel x:Name="PaletteColorEditor" ShowSavedColors="False" />

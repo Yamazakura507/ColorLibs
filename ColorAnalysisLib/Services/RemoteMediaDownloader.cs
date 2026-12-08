@@ -11,13 +11,15 @@ internal sealed class RemoteMediaDownloader : IDisposable
     private const long MaximumMediaBytes = 512L * 1024 * 1024;
     private const int CopyBufferSize = 81920;
 
+    private static readonly Lazy<HttpClient> SharedClient = new(() => new HttpClient { Timeout = TimeSpan.FromMinutes(10) });
+
     private readonly HttpClient httpClient;
     private readonly bool ownsHttpClient;
 
     public RemoteMediaDownloader(HttpClient? httpClient = null)
     {
-        this.httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        ownsHttpClient = httpClient is null;
+        this.httpClient = httpClient ?? SharedClient.Value;
+        ownsHttpClient = false;
     }
 
     public void Dispose()
@@ -37,8 +39,7 @@ internal sealed class RemoteMediaDownloader : IDisposable
 
         try
         {
-            using HttpResponseMessage response = 
-                await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using HttpResponseMessage response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
             response.EnsureSuccessStatusCode();
 

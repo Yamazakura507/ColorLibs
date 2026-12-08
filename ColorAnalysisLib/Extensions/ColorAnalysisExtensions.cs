@@ -251,7 +251,7 @@ public static class ColorAnalysisExtensions
         try 
         { 
             if (Directory.Exists(path)) Directory.Delete(path, true); 
-        } catch { }
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     internal static void TryDeleteFile(this string path)
@@ -259,7 +259,7 @@ public static class ColorAnalysisExtensions
         try 
         {
             if (File.Exists(path)) File.Delete(path); 
-        } catch { }
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     internal static void EnsureInput(this string path)
@@ -301,7 +301,7 @@ public static class ColorAnalysisExtensions
             try 
             { 
                 if (!process.HasExited) process.Kill(entireProcessTree: true); 
-            } catch { }
+            } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or System.ComponentModel.Win32Exception) { }
 
             throw;
         }

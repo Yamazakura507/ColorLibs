@@ -62,7 +62,7 @@ public static class ColorEffects
 
         if (settings.GrayscaleAmount > 0)
         {
-            float gray = c.Luminance;
+            float gray = ColorRgba.EncodeSrgb(c.Luminance);
             c = ColorRgba.Lerp(c, new (gray, gray, gray, c.A), settings.GrayscaleAmount);
         }
         if (settings.SepiaAmount > 0)
@@ -78,7 +78,7 @@ public static class ColorEffects
         if (settings.InvertAmount > 0) c = ColorRgba.Lerp(c, new(1 - c.R, 1 - c.G, 1 - c.B, c.A), settings.InvertAmount);
         if (settings.PosterizeLevels >= 2)
         {
-            float levels = Math.Clamp(MathF.Round(settings.PosterizeLevels), 2, 256);
+            float levels = Math.Clamp(MathF.Round(settings.PosterizeLevels, MidpointRounding.AwayFromZero), 2, 256);
             c = new (Posterize(c.R, levels), Posterize(c.G, levels), Posterize(c.B, levels), c.A);
         }
         if (settings.Threshold >= 0)
@@ -130,7 +130,7 @@ public static class ColorEffects
         _ => new()
     };
 
-    private static float Posterize(float channel, float levels) => MathF.Round(channel * (levels - 1)) / (levels - 1);
+    private static float Posterize(float channel, float levels) => MathF.Round(channel * (levels - 1), MidpointRounding.AwayFromZero) / (levels - 1);
 
     private static float BlendChannel(this ColorBlendMode mode, float sources, float destination) => mode switch
     {

@@ -64,6 +64,16 @@ public partial class ColorPickerColorPanel : ContentView
     }
 
     /// <summary>
+    /// Gets or sets whether numeric RGBA channel entries are displayed.
+    /// The channel sliders remain available when the entries are hidden.
+    /// </summary>
+    public bool ShowChannelEntries
+    {
+        get => (bool)GetValue(ShowChannelEntriesProperty);
+        set => SetValue(ShowChannelEntriesProperty, value);
+    }
+
+    /// <summary>
     /// Gets the currently saved colors in oldest-to-newest order.
     /// </summary>
     public IReadOnlyList<ColorRgba> SavedColors => savedColors.AsReadOnly();
@@ -95,6 +105,11 @@ public partial class ColorPickerColorPanel : ContentView
             if (control.SavedColorsSection is not null) control.SavedColorsSection.IsVisible = (bool)value;
         });
 
+    public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
+        nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerColorPanel), true,
+        propertyChanged: (bindable, _, _) =>
+            ((ColorPickerColorPanel)bindable).ApplyChannelEntryVisibility());
+
     /// <summary>
     /// Creates the color editor and hooks up the four channel controls.
     /// </summary>
@@ -115,6 +130,17 @@ public partial class ColorPickerColorPanel : ContentView
         UpdateControls(SelectedColor);
         BuildPalette();
         BuildPresetActions();
+        ApplyChannelEntryVisibility();
+    }
+
+    private void ApplyChannelEntryVisibility()
+    {
+        if (RedChannel is null) return;
+
+        RedChannel.ShowValueEntry = ShowChannelEntries;
+        GreenChannel.ShowValueEntry = ShowChannelEntries;
+        BlueChannel.ShowValueEntry = ShowChannelEntries;
+        AlphaChannel.ShowValueEntry = ShowChannelEntries;
     }
 
     private void BuildPresetActions()
@@ -184,13 +210,13 @@ public partial class ColorPickerColorPanel : ContentView
 
     private void OnHexChanged(object? sender, TextChangedEventArgs e)
     {
-        if (isUpdating || string.IsNullOrWhiteSpace(e.NewTextValue)) return;
+        if (isUpdating) return;
 
-        try 
-        { 
-            SetColor(ColorRgba.FromHex(e.NewTextValue), raiseEvent: true); 
-        }
-        catch (FormatException) { }
+        bool isValid = ColorRgba.TryFromHex(e.NewTextValue, out ColorRgba color);
+
+        VisualStateManager.GoToState(HexBorder, !isValid && !string.IsNullOrWhiteSpace(e.NewTextValue) ? "HexInvalid" : "HexValid");
+
+        if (isValid) SetColor(color, raiseEvent: true);
     }
 
     private void SetColor(ColorRgba color, bool raiseEvent, BindableObject? source = null)
@@ -229,6 +255,8 @@ public partial class ColorPickerColorPanel : ContentView
             string hex = color.ToHex(includeAlpha: false);
 
             if (HexEntry.Text != hex) HexEntry.Text = hex;
+
+            VisualStateManager.GoToState(HexBorder, "HexValid");
 
             SelectedColorSwatch.BackgroundColor = new Color(color.R, color.G, color.B, color.A);
         }

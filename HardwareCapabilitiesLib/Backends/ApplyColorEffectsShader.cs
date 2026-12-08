@@ -97,7 +97,7 @@ namespace HardwareCapabilitiesLib.Backends
                 float linearR = Linearize(r);
                 float linearG = Linearize(g);
                 float linearB = Linearize(b);
-                float gray = Hlsl.Dot(new Float3(linearR, linearG, linearB), new Float3(0.2126f, 0.7152f, 0.0722f));
+                float gray = EncodeSrgb(Hlsl.Dot(new Float3(linearR, linearG, linearB), new Float3(0.2126f, 0.7152f, 0.0722f)));
                 r = Hlsl.Saturate(r + (gray - r) * grayAmount);
                 g = Hlsl.Saturate(g + (gray - g) * grayAmount);
                 b = Hlsl.Saturate(b + (gray - b) * grayAmount);
@@ -157,11 +157,10 @@ namespace HardwareCapabilitiesLib.Backends
 
         private static float Linearize(float value) => value <= 0.04045f ? value / 12.92f : Hlsl.Pow((value + 0.055f) / 1.055f, 2.4f);
 
-        private static Float3 RgbToHsv(float r, float g, float b)
+        private static float EncodeSrgb(float value) => value <= 0.0031308f ? value * 12.92f : 1.055f * Hlsl.Pow(Hlsl.Max(0, value), 1 / 2.4f) - 0.055f;
+
+        private static float HueOf(float r, float g, float b, float maximum, float delta)
         {
-            float maximum = Hlsl.Max(r, Hlsl.Max(g, b));
-            float minimum = Hlsl.Min(r, Hlsl.Min(g, b));
-            float delta = maximum - minimum;
             float hue = 0;
 
             if (delta > 0)
@@ -170,53 +169,43 @@ namespace HardwareCapabilitiesLib.Backends
                 else if (maximum == g) hue = 60 * ((b - r) / delta + 2);
                 else hue = 60 * ((r - g) / delta + 4);
             }
-            if (hue < 0) hue += 360;
 
-            return new Float3(hue, maximum <= 0 ? 0 : delta / maximum, maximum);
+            return hue < 0 ? hue + 360 : hue;
+        }
+
+        private static Float3 RgbToHsv(float r, float g, float b)
+        {
+            float maximum = Hlsl.Max(r, Hlsl.Max(g, b));
+            float minimum = Hlsl.Min(r, Hlsl.Min(g, b));
+            float delta = maximum - minimum;
+
+            return new Float3(HueOf(r, g, b, maximum, delta), maximum <= 0 ? 0 : delta / maximum, maximum);
         }
 
         private static Float3 HsvToRgb(float hue, float saturation, float value)
         {
-            hue = ((hue % 360) + 360) % 360;
             float chroma = value * saturation;
+            Float3 rgb = ChromaToRgb(hue, chroma);
+            float m = value - chroma;
+
+            return new Float3(rgb.X + m, rgb.Y + m, rgb.Z + m);
+        }
+
+        private static Float3 ChromaToRgb(float hue, float chroma)
+        {
+            hue = ((hue % 360) + 360) % 360;
             float segment = hue / 60;
             float x = chroma * (1 - Hlsl.Abs((segment % 2) - 1));
             float r = 0, g = 0, b = 0;
 
-            if (segment < 1) 
-            { 
-                r = chroma; 
-                g = x; 
-            }
-            else if (segment < 2) 
-            { 
-                r = x; 
-                g = chroma; 
-            }
-            else if (segment < 3) 
-            { 
-                g = chroma; 
-                b = x; 
-            }
-            else if (segment < 4) 
-            { 
-                g = x; 
-                b = chroma; 
-            }
-            else if (segment < 5) 
-            { 
-                r = x; 
-                b = chroma; 
-            }
-            else 
-            { 
-                r = chroma; 
-                b = x; 
-            }
+            if (segment < 1) { r = chroma; g = x; }
+            else if (segment < 2) { r = x; g = chroma; }
+            else if (segment < 3) { g = chroma; b = x; }
+            else if (segment < 4) { g = x; b = chroma; }
+            else if (segment < 5) { r = x; b = chroma; }
+            else { r = chroma; b = x; }
 
-            float m = value - chroma;
-
-            return new Float3(r + m, g + m, b + m);
+            return new Float3(r, g, b);
         }
 
         private static Float3 RgbToHsl(float r, float g, float b)
@@ -226,61 +215,17 @@ namespace HardwareCapabilitiesLib.Backends
             float delta = maximum - minimum;
             float lightness = (maximum + minimum) * 0.5f;
             float saturation = delta == 0 ? 0 : delta / (1 - Hlsl.Abs(2 * lightness - 1));
-            float hue = 0;
 
-            if (delta > 0)
-            {
-                if (maximum == r) hue = 60 * (((g - b) / delta) % 6);
-                else if (maximum == g) hue = 60 * ((b - r) / delta + 2);
-                else hue = 60 * ((r - g) / delta + 4);
-            }
-            if (hue < 0) hue += 360;
-
-            return new Float3(hue, saturation, lightness);
+            return new Float3(HueOf(r, g, b, maximum, delta), saturation, lightness);
         }
 
         private static Float3 HslToRgb(float hue, float saturation, float lightness)
         {
-            hue = ((hue % 360) + 360) % 360;
             float chroma = (1 - Hlsl.Abs(2 * lightness - 1)) * saturation;
-            float segment = hue / 60;
-            float x = chroma * (1 - Hlsl.Abs((segment % 2) - 1));
-            float r = 0, g = 0, b = 0;
-
-            if (segment < 1) 
-            { 
-                r = chroma; 
-                g = x; 
-            }
-            else if (segment < 2) 
-            { 
-                r = x; 
-                g = chroma; 
-            }
-            else if (segment < 3) 
-            { 
-                g = chroma; 
-                b = x; 
-            }
-            else if (segment < 4) 
-            { 
-                g = x; 
-                b = chroma; 
-            }
-            else if (segment < 5) 
-            { 
-                r = x; 
-                b = chroma; 
-            }
-            else 
-            { 
-                r = chroma; 
-                b = x; 
-            }
-
+            Float3 rgb = ChromaToRgb(hue, chroma);
             float m = lightness - chroma * 0.5f;
 
-            return new Float3(r + m, g + m, b + m);
+            return new Float3(rgb.X + m, rgb.Y + m, rgb.Z + m);
         }
     }
 }

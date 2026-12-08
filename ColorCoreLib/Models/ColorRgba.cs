@@ -82,14 +82,33 @@ public readonly record struct ColorRgba
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
 
+        return TryFromHex(value, out ColorRgba color)
+            ? color
+            : throw new FormatException("'" + value + "' is not a valid #RGB, #RGBA, #RRGGBB or #RRGGBBAA color.");
+    }
+
+    /// <summary>
+    /// Parses #RGB, #RGBA, #RRGGBB or #RRGGBBAA notation without throwing, which keeps
+    /// per-keystroke validation of a HEX entry free of exceptions.
+    /// </summary>
+    /// <param name="value">HEX color string, optionally prefixed with #.</param>
+    /// <param name="color">The parsed color, or the default value when parsing fails.</param>
+    /// <returns><see langword="true"/> when <paramref name="value"/> is a supported HEX color.</returns>
+    public static bool TryFromHex(string? value, out ColorRgba color)
+    {
+        color = default;
+
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
         string hex = value.Trim().TrimStart('#');
 
         if (hex.Length is 3 or 4) hex = string.Concat(hex.Select(c => new string(c, 2)));
         if (hex.Length == 6) hex += "FF";
-        if (hex.Length != 8 || !uint.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint rgba))
-            throw new FormatException("'" + value + "' is not a valid #RGB, #RGBA, #RRGGBB or #RRGGBBAA color.");
+        if (hex.Length != 8 || !uint.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint rgba)) return false;
 
-        return FromBytes((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
+        color = FromBytes((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
+
+        return true;
     }
 
     /// <summary>

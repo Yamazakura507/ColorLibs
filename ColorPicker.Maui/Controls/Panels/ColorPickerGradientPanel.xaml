@@ -19,8 +19,7 @@
     </ContentView.Resources>
 
     <Grid>
-        <Border Style="{StaticResource ColorPickerPanelStyle}">
-            <VerticalStackLayout Spacing="8">
+        <VerticalStackLayout Spacing="8">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="5">
                     <Label Text="ТИП ГРАДИЕНТА" Style="{StaticResource ColorPickerMutedTextStyle}"
                            VerticalTextAlignment="Center" />
@@ -28,16 +27,19 @@
                                  Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.AddStop}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Добавить цветовую точку"
+                                 SemanticProperties.Description="Добавить цветовую точку"
                                  Clicked="OnAddStopClicked" />
                     <ImageButton x:Name="RemoveStopButton" Grid.Column="2"
                                  Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.RemoveStop}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Удалить выбранную точку"
+                                 SemanticProperties.Description="Удалить выбранную точку"
                                  Clicked="OnRemoveStopClicked" />
                     <ImageButton Grid.Column="3"
                                  Style="{StaticResource ColorPickerIconButtonStyle}"
                                  Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Save}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                  ToolTipProperties.Text="Сохранить текущий градиент"
+                                 SemanticProperties.Description="Сохранить текущий градиент"
                                  Clicked="OnSaveGradientClicked" />
                 </Grid>
 
@@ -113,6 +115,7 @@
                                          BackgroundColor="Transparent"
                                          Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Repeat}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                          ToolTipProperties.Text="Повтор градиента"
+                                         SemanticProperties.Description="Повтор градиента"
                                          Clicked="OnRepeatClicked">
                                     <VisualStateManager.VisualStateGroups>
                                         <VisualStateGroupList>
@@ -140,6 +143,7 @@
                                          BackgroundColor="Transparent"
                                          Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Reflect}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                          ToolTipProperties.Text="Отражение градиента"
+                                         SemanticProperties.Description="Отражение градиента"
                                          Clicked="OnReflectClicked">
                                     <VisualStateManager.VisualStateGroups>
                                         <VisualStateGroupList>
@@ -176,41 +180,34 @@
                                      Padding="5" BackgroundColor="Transparent"
                                      Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Random}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                      ToolTipProperties.Text="Случайный градиент"
+                                     SemanticProperties.Description="Случайный градиент"
                                      Clicked="OnRandomGradientClicked" />
                     </Grid>
-                    <CollectionView x:Name="SavedGradientLayout"
-                                    SelectionMode="None"
-                                    ItemsUpdatingScrollMode="KeepItemsInView"
-                                    VerticalScrollBarVisibility="Never"
-                                    HorizontalScrollBarVisibility="Never"
-                                    VerticalOptions="Start"
-                                    SizeChanged="OnSavedGradientLayoutSizeChanged">
-                        <CollectionView.ItemsLayout>
-                            <GridItemsLayout x:Name="SavedGradientItemsLayout"
-                                             Orientation="Vertical"
-                                             Span="4"
-                                             HorizontalItemSpacing="6"
-                                             VerticalItemSpacing="6" />
-                        </CollectionView.ItemsLayout>
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="models:GradientSwatchItem">
-                                <Border WidthRequest="68"
-                                        HeightRequest="24"
-                                        VerticalOptions="Center"
-                                        Padding="0"
-                                        Background="{Binding PreviewBrush}"
-                                        Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"
-                                        StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 7"
-                                        AutomationId="{Binding AutomationId}"
-                                        SemanticProperties.Description="{Binding Description}">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnGradientItemTapped" />
-                                    </Border.GestureRecognizers>
-                                </Border>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
+                    <FlexLayout x:Name="SavedGradientLayout"
+            Direction="Row"
+            Wrap="Wrap"
+            JustifyContent="Start"
+            AlignItems="Center">
+    <BindableLayout.ItemTemplate>
+        <DataTemplate x:DataType="models:GradientSwatchItem">
+            <Border WidthRequest="68"
+                    HeightRequest="24"
+                    Margin="0,0,6,6"
+                    VerticalOptions="Center"
+                    Padding="0"
+                    Background="{Binding PreviewBrush}"
+                    Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 7"
+                    AutomationId="{Binding AutomationId}"
+                    SemanticProperties.Description="{Binding Description}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGradientItemTapped" />
+                </Border.GestureRecognizers>
+            </Border>
+        </DataTemplate>
+    </BindableLayout.ItemTemplate>
+</FlexLayout>
                 </VerticalStackLayout>
 
                 <FlexLayout x:Name="GradientPresetActions" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
@@ -230,8 +227,7 @@
 
                 <Label x:Name="GestureHint" Text="Перетащите маркер для изменения позиции. ПКМ или долгое нажатие — изменить цвет."
                        Style="{StaticResource ColorPickerMutedTextStyle}" FontSize="9" />
-            </VerticalStackLayout>
-        </Border>
+        </VerticalStackLayout>
 
         <Grid x:Name="StopColorPopup" IsVisible="False" ZIndex="10"
               BackgroundColor="{StaticResource ColorPicker.Colors.Overlay}" Padding="12">
@@ -249,6 +245,7 @@
                             <ImageButton Grid.Column="1" WidthRequest="30" HeightRequest="30"
                                          Padding="5" Source="{Binding Source={x:Static keys:ColorPickerImageKeys.Check}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                                          ToolTipProperties.Text="Готово"
+                                         SemanticProperties.Description="Готово"
                                          Clicked="OnCloseColorPopup" />
                         </Grid>
                         <panels:ColorPickerColorPanel x:Name="StopColorEditor" ShowSavedColors="False" />

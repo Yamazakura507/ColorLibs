@@ -96,6 +96,42 @@ public sealed class FfmpegMediaDecoder
     }
 
     /// <summary>
+    /// Extracts one resized PNG frame near the requested playback position.
+    /// </summary>
+    public async ValueTask<byte[]> ExtractVideoFrameAtAsync(string inputPath, TimeSpan position, CancellationToken cancellationToken = default)
+    {
+        inputPath.EnsureInput();
+        string executable = RequireFfmpeg();
+        string temp = Path.Combine(Path.GetTempPath(), "IKP.ThemeLibs", $"{Guid.NewGuid():N}.png");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(temp)!);
+
+        try
+        {
+            string seek = Math.Max(0d, position.TotalSeconds).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+            await executable.RunAsync(
+                [
+                    "-hide_banner", "-loglevel", "error",
+                    "-ss", seek, "-i", inputPath,
+                    "-an", "-frames:v", "1",
+                    "-vf", "scale=480:-2",
+                    "-f", "image2", "-vcodec", "png", "-y", temp
+                ],
+                cancellationToken);
+
+            if (!File.Exists(temp) || new FileInfo(temp).Length == 0)
+                throw new MediaDecoderException($"FFmpeg не смог извлечь кадр на позиции {seek} с.");
+
+            return await File.ReadAllBytesAsync(temp, cancellationToken);
+        }
+        finally
+        {
+            temp.TryDeleteFile();
+        }
+    }
+
+    /// <summary>
     /// Decodes audio to mono 32-bit floating-point PCM samples.
     /// </summary>
     public async ValueTask<float[]> DecodeAudioSamplesAsync(string inputPath, int sampleRate = 22050, CancellationToken cancellationToken = default)

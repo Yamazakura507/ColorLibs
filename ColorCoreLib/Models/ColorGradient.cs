@@ -135,7 +135,7 @@ public sealed record ColorGradient
         float value = Type switch
         {
             GradientType.Radial => MathF.Sqrt(dx * dx + dy * dy) / Radius,
-            GradientType.Conic or GradientType.Spiral => (MathF.Atan2(dy, dx) - angle + MathF.Tau) % MathF.Tau / MathF.Tau,
+            GradientType.Conic or GradientType.Spiral => (((MathF.Atan2(dy, dx) - angle) % MathF.Tau) + MathF.Tau) % MathF.Tau / MathF.Tau,
             GradientType.Diamond => (MathF.Abs(dx) + MathF.Abs(dy)) / Radius,
             GradientType.Reflected => MathF.Abs((x - 0.5f) * MathF.Cos(angle) + (y - 0.5f) * MathF.Sin(angle)) * 2,
             _ => ((x - 0.5f) * MathF.Cos(angle) + (y - 0.5f) * MathF.Sin(angle) + 0.5f)
