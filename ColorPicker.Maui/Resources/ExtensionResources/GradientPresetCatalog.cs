@@ -4,6 +4,9 @@ using CoreGradientStop = ColorCoreLib.Models.GradientStop;
 
 namespace ColorPicker.Maui.Resources.ExtensionResources;
 
+/// <summary>
+/// Provides the built-in gradient presets available to the color picker.
+/// </summary>
 internal static class GradientPresetCatalog
 {
     internal static IReadOnlyList<(string Name, ColorGradient Gradient)> CreateDefaults() =>

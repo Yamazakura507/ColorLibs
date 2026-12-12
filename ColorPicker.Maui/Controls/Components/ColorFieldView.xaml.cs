@@ -13,20 +13,35 @@ public partial class ColorFieldView : ContentView
     private readonly ColorFieldDrawable drawable = new();
     private bool isUpdating;
 
+    /// <summary>
+    /// Occurs when color changed changes or is raised.
+    /// </summary>
     public event Action<ColorRgba>? ColorChanged;
+    /// <summary>
+    /// Occurs when color changed from control changes or is raised.
+    /// </summary>
     public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
+    /// <summary>
+    /// Gets the selected color value.
+    /// </summary>
     public ColorRgba SelectedColor
     {
         get => (ColorRgba)GetValue(SelectedColorProperty);
         set => SetValue(SelectedColorProperty, value);
     }
 
+    /// <summary>
+    /// Identifies the bindable property associated with SelectedColor.
+    /// </summary>
     public static readonly BindableProperty SelectedColorProperty = BindableProperty.Create(
         nameof(SelectedColor), typeof(ColorRgba), typeof(ColorFieldView),
         ColorPickerColors.GetColorRgba(ColorPickerColorKeys.Accent),
         propertyChanged: OnSelectedColorChanged);
 
+    /// <summary>
+    /// Executes the color field view operation.
+    /// </summary>
     public ColorFieldView()
     {
         InitializeComponent();
@@ -61,7 +76,6 @@ public partial class ColorFieldView : ContentView
         float saturation = Math.Clamp((float)(point.X / FieldCanvas.Width), 0f, 1f);
         float value = 1f - Math.Clamp((float)(point.Y / FieldCanvas.Height), 0f, 1f);
         ColorRgba color = ColorRgba.FromHsv(drawable.Hue, saturation, value, SelectedColor.A);
-
         isUpdating = true;
 
         SetValue(SelectedColorProperty, color);

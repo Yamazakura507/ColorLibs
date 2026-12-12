@@ -4,6 +4,9 @@ using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables
 {
+    /// <summary>
+    /// Renders the color-channel selection indicator.
+    /// </summary>
     internal sealed class ChannelDrawable : IDrawable
     {
         private ColorChannelKind channel;
@@ -27,6 +30,9 @@ namespace ColorPicker.Maui.Services.Drawables
         private PathF? checkerDarkPath;
         private RectF checkerBounds;
 
+        /// <summary>
+        /// Updates the active color channel and the selected color used by the channel indicator.
+        /// </summary>
         public void SetState(ColorChannelKind currentChannel, ColorRgba selectedColor)
         {
             channel = currentChannel;
@@ -112,6 +118,9 @@ namespace ColorPicker.Maui.Services.Drawables
             }
         }
 
+        /// <summary>
+        /// Draws the color channel selector in the supplied bounds.
+        /// </summary>
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0) return;

@@ -57,7 +57,6 @@ public static class RandomColorGenerator
         random ??= Random.Shared;
 
         int count = Math.Clamp(criteria.StopCount, 2, 32);
-
         List<ColorRgba> colors = new (count);
 
         if (criteria.Harmonious)
@@ -90,6 +89,7 @@ public static class RandomColorGenerator
     {
         if (c.MinHue > c.MaxHue || c.MinSaturation > c.MaxSaturation || c.MinValue > c.MaxValue || c.MinAlpha > c.MaxAlpha)
             throw new ArgumentException("Minimum random-color criteria cannot exceed maximum values.", nameof(c));
+
         if (c.MinSaturation < 0 || c.MaxSaturation > 1 || c.MinValue < 0 || c.MaxValue > 1 ||
             c.MinAlpha < 0 || c.MaxAlpha > 1 || c.MinimumDistanceFromAvoidedColors < 0)
                 throw new ArgumentOutOfRangeException(nameof(c), "Saturation, value and alpha must be between 0 and 1.");

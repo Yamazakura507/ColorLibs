@@ -13,20 +13,35 @@ public partial class HueStripView : ContentView
     private readonly HueStripDrawable drawable = new();
     private bool isUpdating;
 
+    /// <summary>
+    /// Occurs when color changed changes or is raised.
+    /// </summary>
     public event Action<ColorRgba>? ColorChanged;
+    /// <summary>
+    /// Occurs when color changed from control changes or is raised.
+    /// </summary>
     public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
+    /// <summary>
+    /// Identifies the bindable property associated with SelectedColor.
+    /// </summary>
     public static readonly BindableProperty SelectedColorProperty = BindableProperty.Create(
         nameof(SelectedColor), typeof(ColorRgba), typeof(HueStripView),
         ColorPickerColors.GetColorRgba(ColorPickerColorKeys.Accent),
         propertyChanged: OnSelectedColorChanged);
 
+    /// <summary>
+    /// Gets the selected color value.
+    /// </summary>
     public ColorRgba SelectedColor
     {
         get => (ColorRgba)GetValue(SelectedColorProperty);
         set => SetValue(SelectedColorProperty, value);
     }
 
+    /// <summary>
+    /// Executes the hue strip view operation.
+    /// </summary>
     public HueStripView()
     {
         InitializeComponent();
@@ -56,7 +71,6 @@ public partial class HueStripView : ContentView
         float hue = Math.Clamp((float)(touch.X / HueCanvas.Width), 0f, 1f) * 360f;
         (float, float Saturation, float Value) hsv = SelectedColor.ToHsv();
         ColorRgba color = ColorRgba.FromHsv(hue, hsv.Saturation, hsv.Value, SelectedColor.A);
-
         isUpdating = true;
 
         SetValue(SelectedColorProperty, color);

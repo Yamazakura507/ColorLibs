@@ -9,6 +9,9 @@ namespace ColorAnalysisLib.Services;
 /// </summary>
 public static class AudioSpectrumAnalyzer
 {
+    /// <summary>
+    /// Analyzes the supplied audio samples and produces a spectrum track for visualization.
+    /// </summary>
     public static AudioSpectrumTrack Analyze(
         ReadOnlySpan<float> samples,
         int sampleRate = 11025,

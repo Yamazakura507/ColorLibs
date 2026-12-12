@@ -120,8 +120,7 @@ public sealed class FfmpegMediaDecoder
                 ],
                 cancellationToken);
 
-            if (!File.Exists(temp) || new FileInfo(temp).Length == 0)
-                throw new MediaDecoderException($"FFmpeg не смог извлечь кадр на позиции {seek} с.");
+            if (!File.Exists(temp) || new FileInfo(temp).Length == 0) throw new MediaDecoderException($"FFmpeg не смог извлечь кадр на позиции {seek} с.");
 
             return await File.ReadAllBytesAsync(temp, cancellationToken);
         }

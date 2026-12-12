@@ -85,10 +85,7 @@ public sealed class DirectX12GpuColorAccelerator : IColorComputeAccelerator, IDi
     public bool CanProcess(ColorEffectSettings settings) => IsAvailable;
 
     /// <inheritdoc />
-    public async ValueTask<ColorRgba[]> ApplyAsync(
-        ReadOnlyMemory<ColorRgba> colors,
-        ColorEffectSettings settings,
-        CancellationToken cancellationToken = default)
+    public async ValueTask<ColorRgba[]> ApplyAsync(ReadOnlyMemory<ColorRgba> colors, ColorEffectSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ObjectDisposedException.ThrowIf(disposed, this);

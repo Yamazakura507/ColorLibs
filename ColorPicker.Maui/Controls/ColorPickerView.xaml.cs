@@ -53,6 +53,9 @@ public partial class ColorPickerView : ContentView
         set => SetValue(ModeProperty, value);
     }
 
+    /// <summary>
+    /// Gets the show mode selector value.
+    /// </summary>
     public bool ShowModeSelector
     {
         get => (bool)GetValue(ShowModeSelectorProperty);
@@ -144,16 +147,25 @@ public partial class ColorPickerView : ContentView
     /// </summary>
     public IReadOnlyList<ColorRgba> SelectedPalette => PalettePanel.CurrentPalette;
 
+    /// <summary>
+    /// Identifies the bindable property associated with ShowModeSelector.
+    /// </summary>
     public static readonly BindableProperty ShowModeSelectorProperty = BindableProperty.Create(
         nameof(ShowModeSelector), typeof(bool), typeof(ColorPickerView), true,
         propertyChanged: (bindable, _, value) =>
             ((ColorPickerView)bindable).ModeTabsGrid.IsVisible = (bool)value);
 
+    /// <summary>
+    /// Identifies the bindable property associated with ShowChannelEntries.
+    /// </summary>
     public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
         nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerView), true,
         propertyChanged: (bindable, _, _) =>
             ((ColorPickerView)bindable).ApplyChannelEntryVisibility());
 
+    /// <summary>
+    /// Identifies the bindable property associated with HeaderTitle.
+    /// </summary>
     public static readonly BindableProperty HeaderTitleProperty = BindableProperty.Create(
         nameof(HeaderTitle), typeof(string), typeof(ColorPickerView), null,
         propertyChanged: (bindable, _, _) =>
@@ -215,7 +227,6 @@ public partial class ColorPickerView : ContentView
         InitializeComponent();
 
         previewController = new ColorPickerPreviewController(Dispatcher, SelectedColorPreview, GradientPreviewCanvas);
-
         ColorPanel.ColorChanged += OnColorPanelChanged;
         ColorPanel.SavedColorsChanged += _ => OnPropertyChanged(nameof(SavedColors));
         ColorPanel.SavedColorsLimit = SavedColorsLimit;
@@ -239,7 +250,7 @@ public partial class ColorPickerView : ContentView
             ColorPanel.SelectedColor = SelectedColor;
 
             GradientPanel.SetGradient(SelectedGradient, raiseEvent: false);
-            
+
             PalettePanel.SelectedColor = SelectedColor;
         }
 
@@ -431,7 +442,12 @@ public partial class ColorPickerView : ContentView
     /// The originating editor is not written back to itself; dependent editors are updated once,
     /// and gradient-stop propagation is reserved for sources that historically edit the active stop.
     /// </summary>
-    private void SynchronizeSelection(ColorRgba color, SelectionOrigin origin, ColorGradient? gradient = null)
+    private void SynchronizeSelection(
+        ColorRgba color,
+        SelectionOrigin origin,
+        ColorGradient? gradient = null,
+        bool synchronizeColor = true,
+        bool refreshPreview = true)
     {
         if (isSynchronizing) return;
 
@@ -440,9 +456,12 @@ public partial class ColorPickerView : ContentView
 
         using (SuppressSynchronization())
         {
-            if (origin != SelectionOrigin.External) SetValue(SelectedColorProperty, color);
-            if (origin != SelectionOrigin.ColorPanel) ColorPanel.SelectedColor = color;
-            if (origin != SelectionOrigin.PalettePanel) PalettePanel.SelectedColor = color;
+            if (synchronizeColor)
+            {
+                if (origin != SelectionOrigin.External) SetValue(SelectedColorProperty, color);
+                if (origin != SelectionOrigin.ColorPanel) ColorPanel.SelectedColor = color;
+                if (origin != SelectionOrigin.PalettePanel) PalettePanel.SelectedColor = color;
+            }
             if (origin == SelectionOrigin.GradientPanel)
             {
                 gradientToPublish = gradient ?? GradientPanel.SelectedGradient;
@@ -459,20 +478,41 @@ public partial class ColorPickerView : ContentView
             }
         }
 
-        UpdatePreview();
-        SelectedColorChanged?.Invoke(color);
-
+        if (refreshPreview) UpdatePreview();
+        if (synchronizeColor) SelectedColorChanged?.Invoke(color);
         if (gradientToPublish is not null) SelectedGradientChanged?.Invoke(gradientToPublish);
     }
 
     private void OnColorPanelChanged(ColorRgba color) => SynchronizeSelection(color, SelectionOrigin.ColorPanel);
+
+    private static bool ChangesOnlyGradientGeometry(ColorGradient first, ColorGradient second)
+    {
+        const float epsilon = 0.0001f;
+
+        return first.Type == second.Type &&
+               first.Interpolation == second.Interpolation &&
+               Math.Abs(first.AngleDegrees - second.AngleDegrees) <= epsilon &&
+               first.Repeat == second.Repeat &&
+               first.Reflect == second.Reflect &&
+               first.Stops.SequenceEqual(second.Stops);
+    }
 
     private void OnGradientPanelChanged(ColorGradient gradient)
     {
         if (isSynchronizing) return;
 
         Interlocked.Increment(ref gradientEffectRequestId);
-        SynchronizeSelection(GradientPanel.ActiveStopColor, SelectionOrigin.GradientPanel, gradient);
+
+        ColorRgba activeColor = GradientPanel.ActiveStopColor;
+        bool activeColorChanged = !activeColor.Equals(SelectedColor);
+        bool geometryOnly = ChangesOnlyGradientGeometry(SelectedGradient, gradient);
+
+        SynchronizeSelection(
+            activeColor,
+            SelectionOrigin.GradientPanel,
+            gradient,
+            synchronizeColor: activeColorChanged,
+            refreshPreview: !geometryOnly);
     }
 
     private void OnActiveStopColorChanged(ColorRgba color) => SynchronizeSelection(color, SelectionOrigin.ActiveGradientStop);
@@ -572,11 +612,12 @@ public partial class ColorPickerView : ContentView
         bool gradientMode = Mode == ColorPickerMode.Gradient;
         bool paletteMode = Mode == ColorPickerMode.Palette;
 
-        ColorPanel.IsVisible = colorMode;
-        GradientPanel.IsVisible = gradientMode;
-        PalettePanel.IsVisible = paletteMode;
+        if (ColorPanel is not null) ColorPanel.IsVisible = colorMode;
+        if (GradientPanel is not null) GradientPanel.IsVisible = gradientMode;
+        if (PalettePanel is not null) PalettePanel.IsVisible = paletteMode;
 
         UpdateHeaderTitle();
+
         ModeDescriptionLabel.Text = Mode switch
         {
             ColorPickerMode.Color => "Выберите сплошной цвет",
@@ -584,13 +625,13 @@ public partial class ColorPickerView : ContentView
             ColorPickerMode.Palette => "Соберите палитру по цветовому кругу",
             _ => "Выберите цвет"
         };
+
         SetModeButtonState(ColorModeButton, colorMode);
         SetModeButtonState(GradientModeButton, gradientMode);
         SetModeButtonState(PaletteModeButton, paletteMode);
     }
 
-    private static void SetModeButtonState(Button button, bool selected) =>
-        VisualStateManager.GoToState(button, selected ? "Selected" : "Normal");
+    private static void SetModeButtonState(Button button, bool selected) => VisualStateManager.GoToState(button, selected ? "Selected" : "Normal");
 
     private void UpdatePreview() => previewController.Schedule(Mode, SelectedColor, SelectedGradient);
 

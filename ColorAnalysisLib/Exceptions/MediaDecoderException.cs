@@ -1,4 +1,4 @@
-﻿namespace ColorAnalysisLib.Exceptions
+namespace ColorAnalysisLib.Exceptions
 {
     /// <summary>
     /// Indicates that a media decoder or external media tool failed to process a source.

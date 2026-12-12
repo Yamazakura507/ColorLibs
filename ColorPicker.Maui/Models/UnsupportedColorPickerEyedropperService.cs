@@ -1,4 +1,4 @@
-﻿using ColorCoreLib.Models;
+using ColorCoreLib.Models;
 using ColorPicker.Maui.Interfaces;
 
 namespace ColorPicker.Maui.Models

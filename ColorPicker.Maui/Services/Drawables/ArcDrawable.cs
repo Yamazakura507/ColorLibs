@@ -2,6 +2,9 @@ using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables
 {
+    /// <summary>
+    /// Renders the arc-shaped value indicator used by the color picker.
+    /// </summary>
     internal sealed class ArcDrawable : IDrawable
     {
         private const int Segments = 90;
@@ -11,6 +14,9 @@ namespace ColorPicker.Maui.Services.Drawables
         private Color thumbShadow = Colors.Black;
         private float angle;
 
+        /// <summary>
+        /// Sets the angular value displayed by the arc indicator.
+        /// </summary>
         public void SetValue(float degrees)
         {
             angle = ((degrees % 360f) + 360f) % 360f;
@@ -20,6 +26,9 @@ namespace ColorPicker.Maui.Services.Drawables
             thumbShadow = ColorPickerColors.Get(ColorPickerColorKeys.MarkerShadow);
         }
 
+        /// <summary>
+        /// Draws the arc indicator and its current value.
+        /// </summary>
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             float radius = MathF.Max(12f, MathF.Min(dirtyRect.Width, dirtyRect.Height) * 0.39f);

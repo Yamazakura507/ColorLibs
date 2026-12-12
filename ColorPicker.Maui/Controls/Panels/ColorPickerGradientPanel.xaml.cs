@@ -140,6 +140,9 @@ public partial class ColorPickerGradientPanel : ContentView
         propertyChanged: OnMaxSaveGradientChanged,
         coerceValue: (_, value) => Math.Clamp((int)value, 0, 256));
 
+    /// <summary>
+    /// Identifies the bindable property associated with ShowChannelEntries.
+    /// </summary>
     public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
         nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerGradientPanel), true,
         propertyChanged: (bindable, _, value) =>
@@ -385,14 +388,15 @@ public partial class ColorPickerGradientPanel : ContentView
         if (normalized.Repeat && normalized.Reflect) normalized = normalized with { Reflect = false };
 
         normalized = normalized with { Stops = GradientStopEditor.FitStops(normalized.Stops, MaxColorGradient) };
-
         isUpdating = true;
 
         try
         {
             stopEditor.Replace(normalized.Stops, MaxColorGradient);
             SetValue(SelectedGradientProperty, normalized);
+
             AngleControl.Value = normalized.AngleDegrees;
+
             UpdateGeometryVisibility(normalized.Type);
 
             if (GeometryControl.IsVisible) GeometryControl.SetGradient(normalized);
@@ -427,7 +431,6 @@ public partial class ColorPickerGradientPanel : ContentView
         if (!savedGradientStore.Save(SelectedGradient with { Stops = stopEditor.Snapshot() }, MaxSaveGradient)) return;
 
         BuildSavedGradientButtons();
-
         SavedGradientsChanged?.Invoke(SavedGradients);
     }
 
@@ -577,12 +580,14 @@ public partial class ColorPickerGradientPanel : ContentView
 
     private void OnGeometryChanged(ColorGradient gradient)
     {
-        if (!isUpdating) CommitGradient(SelectedGradient with
-            {
-                CenterX = gradient.CenterX,
-                CenterY = gradient.CenterY,
-                Radius = gradient.Radius
-            });
+        if (isUpdating) return;
+
+        CommitGradient(SelectedGradient with
+        {
+            CenterX = gradient.CenterX,
+            CenterY = gradient.CenterY,
+            Radius = gradient.Radius
+        }, updateGeometry: false, refreshPreview: false);
     }
 
     private void OnRepeatClicked(object? sender, EventArgs e)
@@ -591,7 +596,11 @@ public partial class ColorPickerGradientPanel : ContentView
 
         bool enable = !SelectedGradient.Repeat;
 
-        CommitGradient(SelectedGradient with { Repeat = enable, Reflect = false });
+        CommitGradient(SelectedGradient with 
+        { 
+            Repeat = enable, 
+            Reflect = false 
+        });
         UpdateRepeatReflectButtons();
     }
 
@@ -601,7 +610,11 @@ public partial class ColorPickerGradientPanel : ContentView
 
         bool enable = !SelectedGradient.Reflect;
 
-        CommitGradient(SelectedGradient with { Reflect = enable, Repeat = false });
+        CommitGradient(SelectedGradient with 
+        { 
+            Reflect = enable, 
+            Repeat = false 
+        });
         UpdateRepeatReflectButtons();
     }
 
@@ -613,7 +626,7 @@ public partial class ColorPickerGradientPanel : ContentView
         VisualStateManager.GoToState(ReflectButton, SelectedGradient.Reflect ? "Selected" : "Normal");
     }
 
-    private void CommitGradient(ColorGradient gradient)
+    private void CommitGradient(ColorGradient gradient, bool updateGeometry = true, bool refreshPreview = true)
     {
         isUpdating = true;
 
@@ -621,9 +634,8 @@ public partial class ColorPickerGradientPanel : ContentView
         {
             SetValue(SelectedGradientProperty, gradient with { Stops = stopEditor.Snapshot() });
 
-            if (GeometryControl.IsVisible) GeometryControl.SetGradient(SelectedGradient);
-
-            RefreshPreview();
+            if (updateGeometry && GeometryControl.IsVisible) GeometryControl.SetGradient(SelectedGradient);
+            if (refreshPreview) RefreshPreview();
         }
         finally
         {
@@ -634,6 +646,12 @@ public partial class ColorPickerGradientPanel : ContentView
     }
 
     private void CommitStops() => CommitGradient(SelectedGradient with { Stops = stopEditor.Snapshot() });
+
+    private float GetGradientStopTrackInset() => Math.Min(GradientStopDrawable.TrackHorizontalInset, (float)GradientStopCanvas.Width * 0.25f);
+
+    private float GetGradientStopTrackWidth() => Math.Max(1f, (float)GradientStopCanvas.Width - GetGradientStopTrackInset() * 2f);
+
+    private float GetGradientStopPosition(double x) => Math.Clamp((float)(x - GetGradientStopTrackInset()) / GetGradientStopTrackWidth(), 0f, 1f);
 
     private void OnGradientPointerPressed(object? sender, PointerEventArgs e)
     {
@@ -648,10 +666,10 @@ public partial class ColorPickerGradientPanel : ContentView
         currentPressMoved = false;
         currentPressLongPressed = false;
 
-        float position = Math.Clamp((float)(lastPointer.X / GradientStopCanvas.Width), 0f, 1f);
+        float trackWidth = GetGradientStopTrackWidth();
+        float position = GetGradientStopPosition(lastPointer.X);
         int nearest = stopEditor.FindNearest(position);
-        bool touchedExistingStop = nearest >= 0 &&
-            Math.Abs(stopEditor.Stops[nearest].Offset - position) * GradientStopCanvas.Width <= 23;
+        bool touchedExistingStop = nearest >= 0 && Math.Abs(stopEditor.Stops[nearest].Offset - position) * trackWidth <= 23;
 
         if (touchedExistingStop)
         {
@@ -705,8 +723,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
         double x = panStartPoint.X + e.TotalX;
         lastPointer = new Point(x, panStartPoint.Y + e.TotalY);
-
-        float position = Math.Clamp((float)(x / GradientStopCanvas.Width), 0.001f, 0.999f);
+        float position = Math.Clamp(GetGradientStopPosition(x), 0.001f, 0.999f);
 
         MoveSelectedStop(position);
     }
@@ -848,8 +865,8 @@ public partial class ColorPickerGradientPanel : ContentView
 
         if (point is null || GradientStopCanvas.Width <= 0) return;
 
-        float trackWidth = Math.Max(1f, (float)GradientStopCanvas.Width - 4f);
-        float position = Math.Clamp((float)(point.Value.X - 2f) / trackWidth, 0f, 1f);
+        float trackWidth = GetGradientStopTrackWidth();
+        float position = GetGradientStopPosition(point.Value.X);
         int nearest = stopEditor.FindNearest(position);
 
         if (nearest < 0) return;
@@ -874,7 +891,7 @@ public partial class ColorPickerGradientPanel : ContentView
 
         if (point is null || GradientStopCanvas.Width <= 0) return;
 
-        float position = Math.Clamp((float)(point.Value.X / GradientStopCanvas.Width), 0f, 1f);
+        float position = GetGradientStopPosition(point.Value.X);
         int nearest = stopEditor.FindNearest(position);
 
         if (nearest >= 0) SelectStop(nearest);

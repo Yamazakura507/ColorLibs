@@ -13,10 +13,19 @@ internal sealed class SavedGradientCollection
 {
     private readonly List<SavedGradientEntry> entries = [];
 
+    /// <summary>
+    /// Gets the number of saved gradient entries.
+    /// </summary>
     public int Count => entries.Count;
 
+    /// <summary>
+    /// Gets the saved gradient entries with their associated metadata.
+    /// </summary>
     public IReadOnlyList<SavedGradientEntry> Entries => entries;
 
+    /// <summary>
+    /// Gets the saved gradients without their entry metadata.
+    /// </summary>
     public IReadOnlyList<ColorGradient> Gradients => entries.Select(entry => entry.Gradient).ToArray();
 
     /// <summary>

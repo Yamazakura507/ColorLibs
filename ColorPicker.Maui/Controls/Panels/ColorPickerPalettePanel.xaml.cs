@@ -127,8 +127,7 @@ public partial class ColorPickerPalettePanel : ContentView
             }
         }
 
-        while (harmonyChoices.Count > choices.Length)
-            harmonyChoices.RemoveAt(harmonyChoices.Count - 1);
+        while (harmonyChoices.Count > choices.Length) harmonyChoices.RemoveAt(harmonyChoices.Count - 1);
     }
 
     private void OnHarmonyChoiceClicked(object? sender, EventArgs e)
@@ -165,6 +164,9 @@ public partial class ColorPickerPalettePanel : ContentView
         control.RebuildPalette();
     }
 
+    /// <summary>
+    /// Notifies bindings that the palette panel or one of its derived properties has changed.
+    /// </summary>
     protected override void OnPropertyChanged(string? propertyName = null)
     {
         base.OnPropertyChanged(propertyName);
@@ -188,7 +190,6 @@ public partial class ColorPickerPalettePanel : ContentView
         }
 
         while (harmonySwatches.Count > currentPalette.Length) harmonySwatches.RemoveAt(harmonySwatches.Count - 1);
-
         while (harmonySwatches.Count < currentPalette.Length) harmonySwatches.Add(new HarmonySwatchItem());
 
         for (int index = 0; index < currentPalette.Length; index++)

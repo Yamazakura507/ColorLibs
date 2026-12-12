@@ -108,6 +108,10 @@
                         <Label x:Name="GeometryTitle" Text="Геометрия градиента"
                                Style="{StaticResource ColorPickerMutedTextStyle}" />
                         <controls:GradientGeometryView x:Name="GeometryControl"
+                                                       WidthRequest="180"
+                                                       HeightRequest="180"
+                                                       MaximumWidthRequest="180"
+                                                       HorizontalOptions="Start"
                                                        IsVisible="False" />
                         <HorizontalStackLayout Spacing="5">
                             <ImageButton x:Name="RepeatButton" WidthRequest="34" HeightRequest="32"
@@ -119,15 +123,15 @@
                                          Clicked="OnRepeatClicked">
                                     <VisualStateManager.VisualStateGroups>
                                         <VisualStateGroupList>
-                                            <VisualStateGroup x:Name="ToggleStates">
-                                                <VisualState x:Name="Normal">
+                                            <VisualStateGroup>
+                                                <VisualState Name="Normal">
                                                     <VisualState.Setters>
                                                         <Setter Property="BackgroundColor" Value="Transparent" />
                                                         <Setter Property="BorderColor" Value="Transparent" />
                                                         <Setter Property="BorderWidth" Value="0" />
                                                     </VisualState.Setters>
                                                 </VisualState>
-                                                <VisualState x:Name="Selected">
+                                                <VisualState Name="Selected">
                                                     <VisualState.Setters>
                                                         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
                                                         <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
@@ -147,15 +151,15 @@
                                          Clicked="OnReflectClicked">
                                     <VisualStateManager.VisualStateGroups>
                                         <VisualStateGroupList>
-                                            <VisualStateGroup x:Name="ToggleStates">
-                                                <VisualState x:Name="Normal">
+                                            <VisualStateGroup>
+                                                <VisualState Name="Normal">
                                                     <VisualState.Setters>
                                                         <Setter Property="BackgroundColor" Value="Transparent" />
                                                         <Setter Property="BorderColor" Value="Transparent" />
                                                         <Setter Property="BorderWidth" Value="0" />
                                                     </VisualState.Setters>
                                                 </VisualState>
-                                                <VisualState x:Name="Selected">
+                                                <VisualState Name="Selected">
                                                     <VisualState.Setters>
                                                         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
                                                         <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
@@ -183,31 +187,33 @@
                                      SemanticProperties.Description="Случайный градиент"
                                      Clicked="OnRandomGradientClicked" />
                     </Grid>
-                    <FlexLayout x:Name="SavedGradientLayout"
-            Direction="Row"
-            Wrap="Wrap"
-            JustifyContent="Start"
-            AlignItems="Center">
-    <BindableLayout.ItemTemplate>
-        <DataTemplate x:DataType="models:GradientSwatchItem">
-            <Border WidthRequest="68"
-                    HeightRequest="24"
-                    Margin="0,0,6,6"
-                    VerticalOptions="Center"
-                    Padding="0"
-                    Background="{Binding PreviewBrush}"
-                    Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 7"
-                    AutomationId="{Binding AutomationId}"
-                    SemanticProperties.Description="{Binding Description}">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnGradientItemTapped" />
-                </Border.GestureRecognizers>
-            </Border>
-        </DataTemplate>
-    </BindableLayout.ItemTemplate>
-</FlexLayout>
+                    <ScrollView Orientation="Horizontal"
+                                HeightRequest="38"
+                                HorizontalScrollBarVisibility="Never"
+                                VerticalScrollBarVisibility="Never">
+                        <HorizontalStackLayout x:Name="SavedGradientLayout"
+                                               Spacing="6"
+                                               VerticalOptions="Center">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:GradientSwatchItem">
+                                    <Border WidthRequest="68"
+                                            HeightRequest="26"
+                                            VerticalOptions="Center"
+                                            Padding="0"
+                                            Background="{Binding PreviewBrush}"
+                                            Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.BorderLight}, Dark={StaticResource ColorPicker.Colors.BorderDark}}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 7"
+                                            AutomationId="{Binding AutomationId}"
+                                            SemanticProperties.Description="{Binding Description}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnGradientItemTapped" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </ScrollView>
                 </VerticalStackLayout>
 
                 <FlexLayout x:Name="GradientPresetActions" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center">

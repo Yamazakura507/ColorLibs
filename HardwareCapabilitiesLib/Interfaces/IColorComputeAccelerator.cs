@@ -30,8 +30,5 @@ public interface IColorComputeAccelerator
     /// <summary>
     /// Applies the requested effect to a color batch.
     /// </summary>
-    ValueTask<ColorRgba[]> ApplyAsync(
-        ReadOnlyMemory<ColorRgba> colors,
-        ColorEffectSettings settings,
-        CancellationToken cancellationToken = default);
+    ValueTask<ColorRgba[]> ApplyAsync(ReadOnlyMemory<ColorRgba> colors, ColorEffectSettings settings, CancellationToken cancellationToken = default);
 }

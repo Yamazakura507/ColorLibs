@@ -44,6 +44,8 @@ internal sealed class ColorPickerPreviewController
         pendingColor = color;
         pendingGradient = gradient;
 
+        if (gradientPreviewCanvas.Handler is null) return;
+
         bool coalesced = updateTimer.IsRunning;
 
         if (!coalesced) updateTimer.Start();
@@ -71,6 +73,6 @@ internal sealed class ColorPickerPreviewController
         if (mode == ColorPickerMode.Gradient) drawable.SetGradient(gradient);
         else drawable.SetSolidColor(color);
 
-        gradientPreviewCanvas?.Invalidate();
+        if (gradientPreviewCanvas.Handler is not null) gradientPreviewCanvas.Invalidate();
     }
 }

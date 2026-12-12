@@ -17,6 +17,9 @@ public static class ColorPickerColors
     /// <exception cref="KeyNotFoundException">The key does not reference a color resource.</exception>
     public static Color Get(string key) => Get<Color>(key);
 
+    /// <summary>
+    /// Retrieves a color-picker resource by key and converts it to the requested type.
+    /// </summary>
     public static T Get<T>(string key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);

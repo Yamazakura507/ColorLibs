@@ -53,10 +53,7 @@ public sealed class ColorProcessingPipeline : IDisposable
     /// <summary>
     /// Applies effects using a supported GPU for sufficiently large batches or parallel CPU fallback.
     /// </summary>
-    public async ValueTask<ColorRgba[]> ApplyAsync(
-        ReadOnlyMemory<ColorRgba> colors,
-        ColorEffectSettings settings,
-        CancellationToken cancellationToken = default)
+    public async ValueTask<ColorRgba[]> ApplyAsync(ReadOnlyMemory<ColorRgba> colors, ColorEffectSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         cancellationToken.ThrowIfCancellationRequested();

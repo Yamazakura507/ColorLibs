@@ -12,14 +12,32 @@ internal sealed class GradientStopEditor
 {
     private readonly List<CoreGradientStop> stops = [];
 
+    /// <summary>
+    /// Gets the gradient stops in their current sorted order.
+    /// </summary>
     public IReadOnlyList<CoreGradientStop> Stops => stops;
+    /// <summary>
+    /// Gets the number of gradient stops currently managed by the editor.
+    /// </summary>
     public int Count => stops.Count;
+    /// <summary>
+    /// Gets the index of the currently selected gradient stop.
+    /// </summary>
     public int SelectedIndex { get; private set; }
 
+    /// <summary>
+    /// Gets the selected stop color, or black when the editor has no stops.
+    /// </summary>
     public ColorRgba SelectedColor => stops.Count == 0 ? ColorRgba.Black : stops[Math.Clamp(SelectedIndex, 0, stops.Count - 1)].Color;
 
+    /// <summary>
+    /// Returns a copy of the current gradient stops.
+    /// </summary>
     public IReadOnlyList<CoreGradientStop> Snapshot() => stops.ToArray();
 
+    /// <summary>
+    /// Replaces the current stops with a validated list constrained to the specified maximum count.
+    /// </summary>
     public void Replace(IReadOnlyList<CoreGradientStop> source, int maximum)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -30,6 +48,9 @@ internal sealed class GradientStopEditor
         SelectedIndex = Math.Clamp(SelectedIndex, 0, Math.Max(0, stops.Count - 1));
     }
 
+    /// <summary>
+    /// Reduces the current stop list to the specified maximum count when necessary.
+    /// </summary>
     public bool FitMaximum(int maximum)
     {
         if (stops.Count <= maximum) return false;
@@ -44,6 +65,9 @@ internal sealed class GradientStopEditor
         return true;
     }
 
+    /// <summary>
+    /// Finds the index of the gradient stop closest to the supplied normalized offset.
+    /// </summary>
     public int FindNearest(float offset)
     {
         int nearestIndex = -1;
@@ -62,6 +86,9 @@ internal sealed class GradientStopEditor
         return nearestIndex;
     }
 
+    /// <summary>
+    /// Selects the stop at the specified index when that index is valid.
+    /// </summary>
     public bool Select(int index)
     {
         if (index < 0 || index >= stops.Count) return false;
@@ -71,6 +98,9 @@ internal sealed class GradientStopEditor
         return true;
     }
 
+    /// <summary>
+    /// Updates the selected stop color after clamping its channel values.
+    /// </summary>
     public bool SetSelectedColor(ColorRgba color)
     {
         if (stops.Count == 0) return false;
@@ -86,6 +116,9 @@ internal sealed class GradientStopEditor
         return true;
     }
 
+    /// <summary>
+    /// Adds a stop at the specified normalized offset using the color sampled from the gradient.
+    /// </summary>
     public bool AddAt(float offset, ColorGradient gradient, int maximum)
     {
         ArgumentNullException.ThrowIfNull(gradient);
@@ -103,6 +136,9 @@ internal sealed class GradientStopEditor
         return true;
     }
 
+    /// <summary>
+    /// Adds a new stop midway between the selected stop and its adjacent stop.
+    /// </summary>
     public bool AddBetweenSelected(ColorGradient gradient, int maximum)
     {
         ArgumentNullException.ThrowIfNull(gradient);
@@ -117,6 +153,9 @@ internal sealed class GradientStopEditor
         return AddAt(offset, gradient, maximum);
     }
 
+    /// <summary>
+    /// Removes the stop at the specified index when at least two stops would remain.
+    /// </summary>
     public bool RemoveAt(int index)
     {
         if (stops.Count <= 2 || index < 0 || index >= stops.Count) return false;
@@ -128,6 +167,9 @@ internal sealed class GradientStopEditor
         return true;
     }
 
+    /// <summary>
+    /// Moves the selected stop to a new normalized offset while preserving sorted order.
+    /// </summary>
     public bool MoveSelected(float offset)
     {
         if (stops.Count < 2) return false;
@@ -147,6 +189,9 @@ internal sealed class GradientStopEditor
         return true;
     }
 
+    /// <summary>
+    /// Returns a representative subset of the source stops that does not exceed the requested maximum count.
+    /// </summary>
     public static IReadOnlyList<CoreGradientStop> FitStops(IReadOnlyList<CoreGradientStop> source, int maximum)
     {
         ArgumentNullException.ThrowIfNull(source);

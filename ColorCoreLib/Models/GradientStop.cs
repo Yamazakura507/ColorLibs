@@ -7,5 +7,8 @@ namespace ColorCoreLib.Models;
 /// <param name="Color">RGBA color at this position.</param>
 public sealed record GradientStop(float Offset, ColorRgba Color)
 {
+    /// <summary>
+    /// Executes the gradient stop operation.
+    /// </summary>
     public GradientStop() : this(0f, ColorRgba.Transparent) { }
 }

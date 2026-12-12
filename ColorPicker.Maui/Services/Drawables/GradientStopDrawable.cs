@@ -3,9 +3,17 @@ using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables;
 
+/// <summary>
+/// Renders the gradient stop track and its draggable stop handles.
+/// </summary>
 internal sealed class GradientStopDrawable : IDrawable
 {
     private const int Columns = 240;
+
+    /// <summary>
+    /// Horizontal inset reserved for complete endpoint handles.
+    /// </summary>
+    public const float TrackHorizontalInset = 9f;
     private ColorCoreLib.Models.GradientStop[] stops = [];
     private LinearGradientPaint? gradientPaint;
     private Color accent = Colors.MediumPurple;
@@ -14,6 +22,9 @@ internal sealed class GradientStopDrawable : IDrawable
     private Color trackOutline = Colors.Gray;
     private int selectedStopIndex;
 
+    /// <summary>
+    /// Sets the gradient and the index of the currently selected stop.
+    /// </summary>
     public void SetGradient(ColorGradient gradient, int selectedIndex)
     {
         stops = gradient.Stops.ToArray();
@@ -29,18 +40,25 @@ internal sealed class GradientStopDrawable : IDrawable
         }
 
         gradientPaint = new LinearGradientPaint(paintStops, new Point(0, 0), new Point(1, 0));
-
         accent = ColorPickerColors.Get(ColorPickerColorKeys.Accent);
         markerOutline = ColorPickerColors.Get(ColorPickerColorKeys.MarkerOutline);
         markerShadow = ColorPickerColors.Get(ColorPickerColorKeys.MarkerShadow);
         trackOutline = ColorPickerColors.ForTheme(ColorPickerColorKeys.TrackOutlineLight, ColorPickerColorKeys.TrackOutlineDark);
     }
 
+    /// <summary>
+    /// Draws the gradient stop track and its selection handles.
+    /// </summary>
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
         if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0 || gradientPaint is null) return;
 
-        RectF track = new(dirtyRect.Left + 2, dirtyRect.Top + 11, dirtyRect.Width - 4, 25);
+        float horizontalInset = Math.Min(TrackHorizontalInset, dirtyRect.Width * 0.25f);
+        RectF track = new(
+            dirtyRect.Left + horizontalInset,
+            dirtyRect.Top + 11,
+            Math.Max(1f, dirtyRect.Width - horizontalInset * 2f),
+            25);
 
         canvas.SetFillPaint(gradientPaint, track);
         canvas.FillRoundedRectangle(track, 8);

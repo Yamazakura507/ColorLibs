@@ -3,6 +3,9 @@ using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables
 {
+    /// <summary>
+    /// Renders the two-dimensional color selection field.
+    /// </summary>
     internal sealed class ColorFieldDrawable : IDrawable
     {
         private readonly Color white = ColorPickerColors.Get(ColorPickerColorKeys.White);
@@ -13,8 +16,17 @@ namespace ColorPicker.Maui.Services.Drawables
         private readonly LinearGradientPaint verticalPaint;
         private LinearGradientPaint horizontalPaint = null!;
 
+        /// <summary>
+        /// Gets the hue represented by the current color-field selection.
+        /// </summary>
         public float Hue { get; private set; }
+        /// <summary>
+        /// Gets the saturation represented by the current color-field selection.
+        /// </summary>
         public float Saturation { get; private set; }
+        /// <summary>
+        /// Gets the value or brightness represented by the current color-field selection.
+        /// </summary>
         public float Value { get; private set; }
 
         public ColorFieldDrawable()
@@ -29,6 +41,9 @@ namespace ColorPicker.Maui.Services.Drawables
             SetSelection(0, 1, 1);
         }
 
+        /// <summary>
+        /// Sets the hue, saturation, and value coordinates for the color-field selection.
+        /// </summary>
         public void SetSelection(float hue, float saturation, float value)
         {
             bool hueChanged = MathF.Abs(Hue - hue) > 0.001f || horizontalPaint is null;
@@ -49,6 +64,9 @@ namespace ColorPicker.Maui.Services.Drawables
                 new Point(0, 0), new Point(1, 0));
         }
 
+        /// <summary>
+        /// Draws the two-dimensional hue and saturation/value color field.
+        /// </summary>
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             if (dirtyRect.Width <= 0 || dirtyRect.Height <= 0) return;

@@ -4,10 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="IKP.ThemeLibs.ColorPicker.Controls.Components.GradientGeometryView">
     <Border StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource ColorPicker.Colors.TrackOutlineLight}, Dark={StaticResource ColorPicker.Colors.TrackOutlineDark}}"
-            StrokeShape="RoundRectangle 10" Padding="1">
+            StrokeShape="RoundRectangle 10" Padding="1" Margin="0,0,0,8">
         <GraphicsView x:Name="GeometryCanvas" AutomationId="GradientGeometryCanvas"
                       SemanticProperties.Description="Геометрия градиента. Перетаскивайте центральный маркер или радиус."
-                      HeightRequest="142"
+                      HeightRequest="180"
                       StartInteraction="OnStartInteraction"
                       DragInteraction="OnDragInteraction" />
     </Border>

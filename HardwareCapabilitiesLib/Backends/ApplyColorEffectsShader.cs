@@ -1,4 +1,4 @@
-﻿using ComputeSharp;
+using ComputeSharp;
 
 namespace HardwareCapabilitiesLib.Backends
 {
@@ -198,12 +198,36 @@ namespace HardwareCapabilitiesLib.Backends
             float x = chroma * (1 - Hlsl.Abs((segment % 2) - 1));
             float r = 0, g = 0, b = 0;
 
-            if (segment < 1) { r = chroma; g = x; }
-            else if (segment < 2) { r = x; g = chroma; }
-            else if (segment < 3) { g = chroma; b = x; }
-            else if (segment < 4) { g = x; b = chroma; }
-            else if (segment < 5) { r = x; b = chroma; }
-            else { r = chroma; b = x; }
+            if (segment < 1) 
+            { 
+                r = chroma; 
+                g = x; 
+            }
+            else if (segment < 2) 
+            { 
+                r = x; 
+                g = chroma; 
+            }
+            else if (segment < 3) 
+            { 
+                g = chroma; 
+                b = x; 
+            }
+            else if (segment < 4) 
+            {
+                g = x; 
+                b = chroma; 
+            }
+            else if (segment < 5) 
+            { 
+                r = x; 
+                b = chroma;
+            }
+            else 
+            {
+                r = chroma; 
+                b = x; 
+            }
 
             return new Float3(r, g, b);
         }

@@ -105,6 +105,9 @@ public partial class ColorPickerColorPanel : ContentView
             if (control.SavedColorsSection is not null) control.SavedColorsSection.IsVisible = (bool)value;
         });
 
+    /// <summary>
+    /// Identifies the bindable property associated with ShowChannelEntries.
+    /// </summary>
     public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
         nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerColorPanel), true,
         propertyChanged: (bindable, _, _) =>
@@ -157,8 +160,10 @@ public partial class ColorPickerColorPanel : ContentView
         ];
 
         foreach ((string Key, string Description, ColorPreset Preset) preset in presets)
+        {
             presetActions.Add(new ColorPickerPresetActionItem(
                 preset.Key, preset.Description, ColorPickerImages.Get(preset.Key), preset.Preset));
+        }
 
         presetActions.Add(new ColorPickerPresetActionItem(
             ColorPickerImageKeys.Random, 

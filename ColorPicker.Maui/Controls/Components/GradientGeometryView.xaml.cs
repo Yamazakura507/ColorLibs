@@ -1,3 +1,4 @@
+using ColorCoreLib.Enums;
 using ColorCoreLib.Models;
 using ColorPicker.Maui.Services;
 using ColorPicker.Maui.Services.Drawables;
@@ -84,7 +85,7 @@ public partial class GradientGeometryView : ContentView
         InitializeComponent();
 
         refreshTimer = Dispatcher.CreateTimer();
-        refreshTimer.Interval = TimeSpan.FromMilliseconds(16);
+        refreshTimer.Interval = TimeSpan.FromMilliseconds(33);
         refreshTimer.IsRepeating = false;
         refreshTimer.Tick += OnRefreshTimerTick;
 
@@ -141,7 +142,7 @@ public partial class GradientGeometryView : ContentView
         double size = Math.Min(GeometryCanvas.Width, GeometryCanvas.Height);
         double centerX = SelectedGradient.CenterX * GeometryCanvas.Width;
         double centerY = SelectedGradient.CenterY * GeometryCanvas.Height;
-        Point radiusPoint = RadiusHandlePoint(centerX, centerY, SelectedGradient.Radius, size);
+        Point radiusPoint = RadiusHandlePoint(centerX, centerY, SelectedGradient.Radius, size, SelectedGradient.Type);
 
         draggingRadius = CanAdjustRadius && Distance(point.X, point.Y, radiusPoint.X, radiusPoint.Y) < 21;
         draggingCenter = !draggingRadius && CanMoveCenter && Distance(point.X, point.Y, centerX, centerY) < 24;
@@ -175,13 +176,18 @@ public partial class GradientGeometryView : ContentView
         {
             double dx = x - centerX * GeometryCanvas.Width;
             double dy = y - centerY * GeometryCanvas.Height;
-
-            radius = Math.Clamp((float)(Math.Sqrt(dx * dx + dy * dy) / Math.Min(GeometryCanvas.Width, GeometryCanvas.Height)), 0.01f, 1.5f);
+            double size = Math.Min(GeometryCanvas.Width, GeometryCanvas.Height);
+            double distance = SelectedGradient.Type == GradientType.Diamond ? Math.Abs(dx) + Math.Abs(dy) : Math.Sqrt(dx * dx + dy * dy);
+            radius = Math.Clamp((float)(distance / size), 0.01f, 1.5f);
         }
         else return;
 
-        ColorGradient gradient = SelectedGradient with { CenterX = centerX, CenterY = centerY, Radius = radius };
-
+        ColorGradient gradient = SelectedGradient with 
+        { 
+            CenterX = centerX, 
+            CenterY = centerY, 
+            Radius = radius 
+        };
         isUpdating = true;
 
         SetValue(SelectedGradientProperty, gradient);
@@ -193,11 +199,16 @@ public partial class GradientGeometryView : ContentView
         GradientChanged?.Invoke(gradient);
     }
 
-    public static Point RadiusHandlePoint(double centerX, double centerY, float radius, double size)
+    /// <summary>
+    /// Calculates the radius-handle position for the selected gradient geometry.
+    /// </summary>
+    public static Point RadiusHandlePoint(double centerX, double centerY, float radius, double size, GradientType type)
     {
         double distance = Math.Min(radius * size, size * 0.48);
 
-        return new Point(centerX + distance * 0.7071, centerY - distance * 0.7071);
+        return type == GradientType.Diamond
+            ? new Point(centerX + distance, centerY)
+            : new Point(centerX + distance * 0.7071, centerY - distance * 0.7071);
     }
 
     private static double Distance(double x1, double y1, double x2, double y2)

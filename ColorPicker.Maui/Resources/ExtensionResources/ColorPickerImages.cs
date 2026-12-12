@@ -1,4 +1,4 @@
-﻿using IKP.ThemeLibs.ColorPicker.Resources;
+using IKP.ThemeLibs.ColorPicker.Resources;
 using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 using ResourcesLib.Resolvers;
 

@@ -15,10 +15,25 @@ public sealed class AudioSpectrumTrack
         this.values = values;
     }
 
+    /// <summary>
+    /// Gets the sample rate.
+    /// </summary>
     public int SampleRate { get; }
+    /// <summary>
+    /// Gets the hop size.
+    /// </summary>
     public int HopSize { get; }
+    /// <summary>
+    /// Gets the band count.
+    /// </summary>
     public int BandCount { get; }
+    /// <summary>
+    /// Gets the frame count value.
+    /// </summary>
     public int FrameCount => values.Length / BandCount;
+    /// <summary>
+    /// Executes the duration operation.
+    /// </summary>
     public TimeSpan Duration => TimeSpan.FromSeconds((double)FrameCount * HopSize / SampleRate);
 
     /// <summary>

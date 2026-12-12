@@ -1,4 +1,4 @@
-﻿using ColorCoreLib.Models;
+using ColorCoreLib.Models;
 
 namespace ColorPicker.Maui.Models.Gradients
 {

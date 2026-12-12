@@ -4,10 +4,16 @@ using IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources;
 
 namespace ColorPicker.Maui.Services.Drawables;
 
+/// <summary>
+/// Renders the interactive geometry editor for radial and linear gradients.
+/// </summary>
 internal sealed class GeometryDrawable : IDrawable
 {
-    private const int SampleWidth = 64;
-    private const int SampleHeight = 36;
+    // The geometry surface is small, but a 40x40 grid is visibly banded.
+    // 128x128 keeps the radial/conic/diamond/spiral preview smooth while remaining
+    // inexpensive enough to refresh during pointer interaction.
+    private const int SampleWidth = 128;
+    private const int SampleHeight = 128;
     private LinearGradientPaint[] rowPaints = [];
     private Color accent = Colors.MediumPurple;
     private Color handleOutline = Colors.White;
@@ -17,6 +23,9 @@ internal sealed class GeometryDrawable : IDrawable
     private bool canMoveCenter = true;
     private bool canAdjustRadius = true;
 
+    /// <summary>
+    /// Updates the gradient and controls whether its center and radius are adjusted.
+    /// </summary>
     public void SetGradient(ColorGradient value, bool moveCenter, bool adjustRadius)
     {
         gradient = value;
@@ -47,6 +56,9 @@ internal sealed class GeometryDrawable : IDrawable
         guide = ColorPickerColors.Get(ColorPickerColorKeys.White);
     }
 
+    /// <summary>
+    /// Draws the gradient geometry editor, including its center and radius handles.
+    /// </summary>
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
         if (rowPaints.Length == 0 || dirtyRect.Width <= 0 || dirtyRect.Height <= 0) return;
@@ -71,7 +83,21 @@ internal sealed class GeometryDrawable : IDrawable
             canvas.StrokeSize = 1.5f;
             canvas.StrokeColor = handleShadow;
 
-            canvas.DrawEllipse(cx - visualRadius, cy - visualRadius, visualRadius * 2, visualRadius * 2);
+            if (gradient.Type == ColorCoreLib.Enums.GradientType.Diamond)
+            {
+                PathF diamond = new();
+
+                diamond.MoveTo(cx, cy - visualRadius);
+                diamond.LineTo(cx + visualRadius, cy);
+                diamond.LineTo(cx, cy + visualRadius);
+                diamond.LineTo(cx - visualRadius, cy);
+                diamond.Close();
+                canvas.DrawPath(diamond);
+            }
+            else
+            {
+                canvas.DrawEllipse(cx - visualRadius, cy - visualRadius, visualRadius * 2, visualRadius * 2);
+            }
         }
 
         if (canMoveCenter)
@@ -97,7 +123,7 @@ internal sealed class GeometryDrawable : IDrawable
 
         if (canAdjustRadius)
         {
-            Point radiusPoint = GradientGeometryView.RadiusHandlePoint(cx, cy, gradient.Radius, minSize);
+            Point radiusPoint = GradientGeometryView.RadiusHandlePoint(cx, cy, gradient.Radius, minSize, gradient.Type);
             canvas.FillColor = handleOutline;
             canvas.StrokeColor = accent;
             canvas.StrokeSize = 2.5f;

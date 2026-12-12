@@ -68,6 +68,9 @@ public partial class ColorChannelSlider : ContentView
         ColorPickerColors.GetColorRgba(ColorPickerColorKeys.Accent),
         propertyChanged: OnSelectedColorChanged);
 
+    /// <summary>
+    /// Identifies the bindable property associated with ShowValueEntry.
+    /// </summary>
     public static readonly BindableProperty ShowValueEntryProperty = BindableProperty.Create(
         nameof(ShowValueEntry), typeof(bool), typeof(ColorChannelSlider), true,
         propertyChanged: (bindable, _, value) =>
@@ -92,7 +95,6 @@ public partial class ColorChannelSlider : ContentView
     private static void OnChannelChanged(BindableObject bindable, object oldValue, object newValue)
     {
         ColorChannelSlider control = (ColorChannelSlider)bindable;
-
         control.ChannelLabel.Text = ChannelCaption((ColorChannelKind)newValue);
 
         control.UpdateControl();
@@ -172,7 +174,6 @@ public partial class ColorChannelSlider : ContentView
     {
         amount = Math.Clamp(amount, 0f, 1f);
         ColorRgba color = SelectedColor;
-
         color = Channel switch
         {
             ColorChannelKind.Red => new ColorRgba(amount, color.G, color.B, color.A),
@@ -181,7 +182,6 @@ public partial class ColorChannelSlider : ContentView
             ColorChannelKind.Alpha => new ColorRgba(color.R, color.G, color.B, amount),
             _ => color
         };
-
         isUpdating = true;
 
         SetValue(SelectedColorProperty, color);

@@ -1,4 +1,4 @@
-﻿namespace ColorPicker.Maui.Enums
+namespace ColorPicker.Maui.Enums
 {
     /// <summary>
     /// Available primary modes of the ColorPicker.

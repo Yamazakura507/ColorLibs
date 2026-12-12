@@ -1,8 +1,10 @@
-﻿using HardwareCapabilitiesLib.Models;
-using System.Runtime.InteropServices;
+using HardwareCapabilitiesLib.Models;
 
 namespace HardwareCapabilitiesLib.Extensions
 {
+    /// <summary>
+    /// Provides extension methods for querying display and hardware capabilities.
+    /// </summary>
     internal static class HardwareCapabilitiesExtensions
     {
         internal static string? GetDriverVendor(this IReadOnlyList<GpuAdapter> adapters)

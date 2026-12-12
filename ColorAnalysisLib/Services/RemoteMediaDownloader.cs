@@ -22,11 +22,17 @@ internal sealed class RemoteMediaDownloader : IDisposable
         ownsHttpClient = false;
     }
 
+    /// <summary>
+    /// Releases resources owned by the downloader without disposing the shared HTTP client.
+    /// </summary>
     public void Dispose()
     {
         if (ownsHttpClient) httpClient.Dispose();
     }
 
+    /// <summary>
+    /// Downloads an HTTP or HTTPS media resource to a bounded temporary file and returns its owner.
+    /// </summary>
     public async Task<DownloadedMediaFile> DownloadAsync(string url, bool treatAsAudio, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);

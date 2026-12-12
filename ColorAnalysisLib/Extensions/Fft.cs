@@ -1,9 +1,15 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace ColorAnalysisLib.Extensions
 {
+    /// <summary>
+    /// Provides the in-place fast Fourier transform used by audio spectrum analysis.
+    /// </summary>
     internal static class Fft
     {
+        /// <summary>
+        /// Performs an in-place fast Fourier transform on the supplied complex sample buffer.
+        /// </summary>
         public static void Transform(this Complex[] data)
         {
             int n = data.Length;
@@ -19,7 +25,7 @@ namespace ColorAnalysisLib.Extensions
                 if (i < j) (data[i], data[j]) = (data[j], data[i]);
             }
 
-            for (var length = 2; length <= n; length <<= 1)
+            for (int length = 2; length <= n; length <<= 1)
             {
                 double angle = -2 * Math.PI / length;
                 Complex root = Complex.FromPolarCoordinates(1, angle);
