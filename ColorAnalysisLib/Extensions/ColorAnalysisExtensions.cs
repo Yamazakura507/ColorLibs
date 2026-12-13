@@ -167,8 +167,6 @@ public static class ColorAnalysisExtensions
             float scale = (float)Math.Sqrt(ColorAnalyzer.MaximumDecodedImagePixels / (double)sourcePixels);
             SKSizeI scaledSize = codec.GetScaledDimensions(scale);
 
-            // Some codecs only support a discrete set of native scales. Try progressively
-            // smaller sizes and fail closed if the codec cannot stay inside the pixel budget.
             for (int attempt = 0; (long)scaledSize.Width * scaledSize.Height > ColorAnalyzer.MaximumDecodedImagePixels && attempt < 8; attempt++)
             {
                 scale *= 0.9f;
