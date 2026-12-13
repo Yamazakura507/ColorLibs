@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using SkiaSharp;
 using YoutubeExplode;
 using YoutubeExplode.Videos.Streams;
+using System.Buffers;
 
 namespace ColorAnalysisLib.Models;
 
@@ -19,6 +20,9 @@ namespace ColorAnalysisLib.Models;
 /// </summary>
 public sealed class ColorAnalyzer : IDisposable
 {
+    internal const int MaximumEncodedImageBytes = 32 * 1024 * 1024;
+    internal const long MaximumDecodedImagePixels = 16_777_216;
+
     private static readonly HashSet<string> ImageExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff"];
     private static readonly HashSet<string> VideoExtensions = [".mp4", ".mkv", ".mov", ".avi", ".webm", ".wmv", ".m4v"];
     private static readonly HashSet<string> AudioExtensions = [".mp3", ".wav", ".flac", ".aac", ".m4a", ".ogg", ".opus", ".wma"];
@@ -69,9 +73,16 @@ public sealed class ColorAnalyzer : IDisposable
     /// </summary>
     public async ValueTask<ColorAnalysisResult> AnalyzeImageAsync(string path, int desiredColors = 6, CancellationToken cancellationToken = default)
     {
-        byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        return await AnalyzeImageAsync(bytes, desiredColors, Path.GetFileName(path), cancellationToken);
+        FileInfo file = new(path);
+
+        if (!file.Exists) throw new FileNotFoundException("Медиафайл не найден.", path);
+        if (file.Length > MaximumEncodedImageBytes) throw CreateImageSizeLimitException();
+
+        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+        return await AnalyzeImageAsync(stream, desiredColors, Path.GetFileName(path), cancellationToken);
     }
 
     /// <summary>
@@ -85,9 +96,28 @@ public sealed class ColorAnalyzer : IDisposable
 
     private async ValueTask<ColorAnalysisResult> ReadAndAnalyzeImageAsync(Stream stream, int colors, string source, CancellationToken token)
     {
-        using MemoryStream memory = new ();
+        ArgumentNullException.ThrowIfNull(stream);
 
-        await stream.CopyToAsync(memory, token);
+        if (!stream.CanRead) throw new ArgumentException("Поток не поддерживает чтение.", nameof(stream));
+
+        using MemoryStream memory = new();
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
+
+        try
+        {
+            int bytesRead;
+
+            while ((bytesRead = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), token)) > 0)
+            {
+                if (memory.Length + bytesRead > MaximumEncodedImageBytes) throw CreateImageSizeLimitException();
+
+                await memory.WriteAsync(buffer.AsMemory(0, bytesRead), token);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
 
         return await AnalyzeImageAsync(memory.ToArray(), colors, source, token);
     }
@@ -104,6 +134,7 @@ public sealed class ColorAnalyzer : IDisposable
         ArgumentNullException.ThrowIfNull(imageBytes);
 
         if (imageBytes.Length == 0) throw new ArgumentException("Изображение пустое.", nameof(imageBytes));
+        if (imageBytes.Length > MaximumEncodedImageBytes) throw CreateImageSizeLimitException();
 
         return Task.Run(() => imageBytes.AnalyzeBitmap(desiredColors, source), cancellationToken);
     }
@@ -258,6 +289,9 @@ public sealed class ColorAnalyzer : IDisposable
 
         return await AnalyzeFileAsync(media.Path, desiredColors, cancellationToken);
     }
+
+    private static InvalidDataException CreateImageSizeLimitException() =>
+        new($"Размер закодированного изображения превышает лимит {MaximumEncodedImageBytes / (1024 * 1024)} МБ.");
 
     private static bool IsYouTubeHost(string host) =>
         host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) ||

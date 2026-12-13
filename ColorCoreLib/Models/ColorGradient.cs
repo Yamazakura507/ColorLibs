@@ -61,7 +61,7 @@ public sealed record ColorGradient
     /// </summary>
     public ColorGradient Normalize()
     {
-        List<GradientStop> stops = Stops
+        List<GradientStop> stops = (Stops ?? Array.Empty<GradientStop>())
             .OrderBy(s => s.Offset)
             .Select(s => new GradientStop(ColorRgba.Clamp01(s.Offset), s.Color))
             .ToList();
@@ -76,7 +76,7 @@ public sealed record ColorGradient
             Stops = stops,
             CenterX = ColorRgba.Clamp01(CenterX),
             CenterY = ColorRgba.Clamp01(CenterY),
-            Radius = MathF.Max(0.0001f, Radius)
+            Radius = MathF.Max(0.0001f, float.IsFinite(Radius) ? Radius : 0.5f)
         };
     }
 

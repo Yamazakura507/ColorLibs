@@ -23,10 +23,11 @@ public sealed class ColorProcessingPipeline : IDisposable
         HardwareCapabilitiesService? hardware = null,
         IEnumerable<IColorComputeAccelerator>? accelerators = null)
     {
-        ownsHardwareService = hardware is null && accelerators is null;
-        IEnumerable<IColorComputeAccelerator> registered = accelerators ?? hardware?.Accelerators ?? HardwareCapabilitiesService.CreateDefaultAccelerators();
+        ownsHardwareService = hardware is null;
+        this.hardware = hardware ?? new HardwareCapabilitiesService(accelerators);
+
+        IEnumerable<IColorComputeAccelerator> registered = accelerators ?? this.hardware.Accelerators;
         this.accelerators = registered.Where(accelerator => accelerator.IsAvailable).ToArray();
-        this.hardware = hardware ?? new HardwareCapabilitiesService(this.accelerators);
     }
 
     /// <summary>

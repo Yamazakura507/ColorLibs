@@ -1,4 +1,5 @@
 using ColorAnalysisLib.Exceptions;
+using ColorAnalysisLib.Models;
 using ColorCoreLib.Enums;
 using ColorCoreLib.Models;
 using ColorCoreLib.Services;
@@ -92,7 +93,7 @@ public static class ColorAnalysisExtensions
                 labels[i] = best; counts[best]++;
                 sums[best].R += point.R; sums[best].G += point.G; sums[best].B += point.B;
             }
-            for (var c = 0; c < k; c++)
+            for (int c = 0; c < k; c++)
             {
                 if (counts[c] > 0) centers[c] = ((float)(sums[c].R / counts[c]), (float)(sums[c].G / counts[c]), (float)(sums[c].B / counts[c]));
             }
@@ -141,10 +142,55 @@ public static class ColorAnalysisExtensions
 
     internal static ColorAnalysisResult AnalyzeBitmap(this byte[] bytes, int desiredColors, string source)
     {
+        if (bytes.Length == 0 || bytes.Length > ColorAnalyzer.MaximumEncodedImageBytes)
+            throw new InvalidDataException("Размер закодированного изображения выходит за допустимые пределы.");
+
         Stopwatch timer = Stopwatch.StartNew();
-        using SKBitmap bitmap = SKBitmap.Decode(bytes);
+
+        using SKData data = SKData.CreateCopy(bytes);
+        using SKCodec? codec = SKCodec.Create(data);
+
+        if (codec is null) throw new InvalidDataException("SkiaSharp не смог распознать формат изображения.");
+
+        SKImageInfo sourceInfo = codec.Info;
+
+        if (sourceInfo.IsEmpty) throw new InvalidDataException("Изображение имеет некорректные размеры.");
+
+        long sourcePixels = (long)sourceInfo.Width * sourceInfo.Height;
+
+        if (sourcePixels <= 0) throw new InvalidDataException("Изображение имеет некорректные размеры.");
+
+        SKImageInfo decodeInfo = sourceInfo;
+
+        if (sourcePixels > ColorAnalyzer.MaximumDecodedImagePixels)
+        {
+            float scale = (float)Math.Sqrt(ColorAnalyzer.MaximumDecodedImagePixels / (double)sourcePixels);
+            SKSizeI scaledSize = codec.GetScaledDimensions(scale);
+
+            // Some codecs only support a discrete set of native scales. Try progressively
+            // smaller sizes and fail closed if the codec cannot stay inside the pixel budget.
+            for (int attempt = 0; (long)scaledSize.Width * scaledSize.Height > ColorAnalyzer.MaximumDecodedImagePixels && attempt < 8; attempt++)
+            {
+                scale *= 0.9f;
+                scaledSize = codec.GetScaledDimensions(scale);
+            }
+
+            long scaledPixels = (long)scaledSize.Width * scaledSize.Height;
+
+            if (scaledSize.Width <= 0 || scaledSize.Height <= 0 || scaledPixels > ColorAnalyzer.MaximumDecodedImagePixels || scaledPixels >= sourcePixels)
+                throw new InvalidDataException("Кодек не поддерживает безопасное уменьшение изображения до допустимого размера.");
+
+            decodeInfo = sourceInfo.WithSize(scaledSize);
+        }
+
+        using SKBitmap? bitmap = SKBitmap.Decode(codec, decodeInfo);
 
         if (bitmap is null || bitmap.IsEmpty) throw new InvalidDataException("SkiaSharp не смог декодировать изображение.");
+
+        long decodedPixels = (long)bitmap.Width * bitmap.Height;
+
+        if (decodedPixels > ColorAnalyzer.MaximumDecodedImagePixels)
+            throw new InvalidDataException("Декодированное изображение превышает допустимый лимит пикселей.");
 
         List<(ColorRgba Color, int Count)> paletteWithCounts = bitmap.ExtractPalette(Math.Clamp(desiredColors, 2, 32));
         ColorRgba[] palette = paletteWithCounts.Select(c => c.Color).ToArray();
@@ -153,11 +199,13 @@ public static class ColorAnalysisExtensions
 
         return palette.CreateResult(
                 source,
-                "SkiaSharp pixel sampling + k-means clustering", timer.Elapsed,
+                "SkiaSharp bounded decode + pixel sampling + k-means clustering", timer.Elapsed,
                 new Dictionary<string, double>
                 {
                     ["width"] = bitmap.Width,
                     ["height"] = bitmap.Height,
+                    ["sourceWidth"] = sourceInfo.Width,
+                    ["sourceHeight"] = sourceInfo.Height,
                     ["clusters"] = palette.Length
                 });
     }

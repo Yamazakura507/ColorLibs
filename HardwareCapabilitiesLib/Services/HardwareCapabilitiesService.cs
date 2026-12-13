@@ -16,13 +16,24 @@ namespace HardwareCapabilitiesLib.Services;
 public sealed class HardwareCapabilitiesService : IDisposable
 {
     private readonly IReadOnlyList<IColorComputeAccelerator> accelerators;
+    private readonly IDisposable[] ownedAccelerators;
+    private int disposeState;
 
     /// <summary>
     /// Creates the service and, on Windows, probes the Direct3D 12 backend by default.
     /// </summary>
-    public HardwareCapabilitiesService(IEnumerable<IColorComputeAccelerator>? accelerators = null)
+    /// <param name="accelerators">Optional caller-supplied providers. They remain caller-owned unless ownership is explicitly transferred.</param>
+    /// <param name="ownsAccelerators">Whether this service takes ownership of the supplied providers.</param>
+    public HardwareCapabilitiesService(IEnumerable<IColorComputeAccelerator>? accelerators = null, bool ownsAccelerators = false)
     {
-        this.accelerators = (accelerators ?? CreateDefaultAccelerators()).Where(accelerator => accelerator.IsAvailable).ToArray();
+        IColorComputeAccelerator[] registered = (accelerators ?? CreateDefaultAccelerators())
+            .Distinct<IColorComputeAccelerator>(ReferenceEqualityComparer.Instance)
+            .ToArray();
+
+        this.accelerators = registered.Where(accelerator => accelerator.IsAvailable).ToArray();
+        ownedAccelerators = (accelerators is null || ownsAccelerators)
+            ? registered.OfType<IDisposable>().ToArray()
+            : [];
     }
 
     /// <summary>
@@ -40,7 +51,9 @@ public sealed class HardwareCapabilitiesService : IDisposable
     /// </summary>
     public void Dispose()
     {
-        foreach (IDisposable accelerator in accelerators.OfType<IDisposable>()) accelerator.Dispose();
+        if (Interlocked.Exchange(ref disposeState, 1) != 0) return;
+
+        foreach (IDisposable accelerator in ownedAccelerators) accelerator.Dispose();
     }
 
     /// <summary>

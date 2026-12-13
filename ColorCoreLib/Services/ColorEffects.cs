@@ -101,15 +101,25 @@ public static class ColorEffects
     /// </summary>
     public static ColorRgba Blend(this ColorRgba source, ColorRgba destination, ColorBlendMode mode, float opacity = 1)
     {
-        if (mode == ColorBlendMode.Normal) return ColorRgba.Lerp(destination, source, opacity);
+        float sourceAlpha = source.A * ColorRgba.Clamp01(opacity);
+        float destinationAlpha = destination.A;
+        float outputAlpha = sourceAlpha + destinationAlpha * (1 - sourceAlpha);
 
-        ColorRgba blended = new ColorRgba(
-            mode.BlendChannel(source.R, destination.R),
-            mode.BlendChannel(source.G, destination.G),
-            mode.BlendChannel(source.B, destination.B),
-            source.A + destination.A * (1 - source.A));
+        if (outputAlpha <= 0) return ColorRgba.Transparent;
 
-        return ColorRgba.Lerp(destination, blended, opacity);
+        float blendRed = mode == ColorBlendMode.Normal ? source.R : mode.BlendChannel(source.R, destination.R);
+        float blendGreen = mode == ColorBlendMode.Normal ? source.G : mode.BlendChannel(source.G, destination.G);
+        float blendBlue = mode == ColorBlendMode.Normal ? source.B : mode.BlendChannel(source.B, destination.B);
+
+        float destinationContribution = destinationAlpha * (1 - sourceAlpha);
+        float sourceOnlyContribution = sourceAlpha * (1 - destinationAlpha);
+        float overlapContribution = sourceAlpha * destinationAlpha;
+
+        return new ColorRgba(
+            (source.R * sourceOnlyContribution + blendRed * overlapContribution + destination.R * destinationContribution) / outputAlpha,
+            (source.G * sourceOnlyContribution + blendGreen * overlapContribution + destination.G * destinationContribution) / outputAlpha,
+            (source.B * sourceOnlyContribution + blendBlue * overlapContribution + destination.B * destinationContribution) / outputAlpha,
+            outputAlpha);
     }
 
     /// <summary>

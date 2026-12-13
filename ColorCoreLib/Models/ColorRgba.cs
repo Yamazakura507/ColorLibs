@@ -14,23 +14,24 @@ public readonly record struct ColorRgba
     /// <summary>
     /// Normalized red channel.
     /// </summary>
-    public float R { get; init; }
+    public float R { get; }
     /// <summary>
     /// Normalized green channel.
     /// </summary>
-    public float G { get; init; }
+    public float G { get; }
     /// <summary>
     /// Normalized blue channel.
     /// </summary>
-    public float B { get; init; }
+    public float B { get; }
     /// <summary>
     /// Normalized alpha/opacity channel.
     /// </summary>
-    public float A { get; init; }
+    public float A { get; }
 
     /// <summary>
     /// Creates a color and clamps each channel to 0–1.
     /// </summary>
+    [System.Text.Json.Serialization.JsonConstructor]
     public ColorRgba(float r, float g, float b, float a = 1f)
     {
         R = Clamp01(r);
@@ -100,7 +101,10 @@ public readonly record struct ColorRgba
 
         if (string.IsNullOrWhiteSpace(value)) return false;
 
-        string hex = value.Trim().TrimStart('#');
+        string hex = value.Trim();
+
+        if (hex.StartsWith('#')) hex = hex[1..];
+        if (hex.Contains('#')) return false;
 
         if (hex.Length is 3 or 4) hex = string.Concat(hex.Select(c => new string(c, 2)));
         if (hex.Length == 6) hex += "FF";

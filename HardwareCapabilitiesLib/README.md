@@ -14,7 +14,7 @@
 
 ## Владение ресурсами
 
-`DirectX12GpuColorAccelerator` владеет нативным `GraphicsDevice` и реализует `IDisposable`. Если `ColorProcessingPipeline` самостоятельно создаёт аппаратный сервис, сам pipeline освобождает его при `Dispose()`. Сервисы и accelerator, переданные вызывающим кодом в конструктор, остаются собственностью вызывающего кода.
+`DirectX12GpuColorAccelerator` владеет нативным `GraphicsDevice` и реализует `IDisposable`. Если `HardwareCapabilitiesService` создаёт встроенные accelerator-объекты самостоятельно, он освобождает их при `Dispose()`. Accelerator, переданные вызывающим кодом в конструктор, по умолчанию остаются собственностью вызывающего кода; передача владения возможна явно через `ownsAccelerators: true`. `ColorProcessingPipeline` освобождает только созданный им сервис. Переданные в pipeline сервисы и accelerator-объекты остаются собственностью вызывающего кода.
 
 Рекомендуемый шаблон:
 
