@@ -28,11 +28,11 @@ public sealed class AudioSpectrumTrack
     /// </summary>
     public int BandCount { get; }
     /// <summary>
-    /// Gets the frame count value.
+    /// Gets the number of analyzed spectrum frames.
     /// </summary>
     public int FrameCount => values.Length / BandCount;
     /// <summary>
-    /// Executes the duration operation.
+    /// Gets the total playback duration represented by the analyzed spectrum.
     /// </summary>
     public TimeSpan Duration => TimeSpan.FromSeconds((double)FrameCount * HopSize / SampleRate);
 

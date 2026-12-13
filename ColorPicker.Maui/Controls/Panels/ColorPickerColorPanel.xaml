@@ -67,10 +67,14 @@
             </Grid>
 
             <VerticalStackLayout Spacing="3">
-                <controls:ColorChannelSlider x:Name="RedChannel" Channel="Red" />
-                <controls:ColorChannelSlider x:Name="GreenChannel" Channel="Green" />
-                <controls:ColorChannelSlider x:Name="BlueChannel" Channel="Blue" />
-                <controls:ColorChannelSlider x:Name="AlphaChannel" Channel="Alpha" />
+                <controls:ColorChannelSlider x:Name="RedChannel" Channel="Red"
+                                                ShowValueEntry="{Binding ShowChannelEntries, Source={x:Reference Root}}" />
+                <controls:ColorChannelSlider x:Name="GreenChannel" Channel="Green"
+                                                ShowValueEntry="{Binding ShowChannelEntries, Source={x:Reference Root}}" />
+                <controls:ColorChannelSlider x:Name="BlueChannel" Channel="Blue"
+                                                ShowValueEntry="{Binding ShowChannelEntries, Source={x:Reference Root}}" />
+                <controls:ColorChannelSlider x:Name="AlphaChannel" Channel="Alpha"
+                                                ShowValueEntry="{Binding ShowChannelEntries, Source={x:Reference Root}}" />
             </VerticalStackLayout>
 
             <FlexLayout x:Name="ColorPresetActions" Direction="Row" Wrap="Wrap"
@@ -89,7 +93,8 @@
                 </BindableLayout.ItemTemplate>
             </FlexLayout>
 
-            <VerticalStackLayout x:Name="SavedColorsSection" Spacing="6">
+            <VerticalStackLayout x:Name="SavedColorsSection" Spacing="6"
+                                 IsVisible="{Binding ShowSavedColors, Source={x:Reference Root}}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <Label x:Name="SavedColorsTitle" Text="Сохранённые цвета · 0/20"
                            Style="{StaticResource ColorPickerTextStyle}" />

@@ -14,16 +14,16 @@ public partial class ColorFieldView : ContentView
     private bool isUpdating;
 
     /// <summary>
-    /// Occurs when color changed changes or is raised.
+    /// Occurs when the selected color changes through this control.
     /// </summary>
     public event Action<ColorRgba>? ColorChanged;
     /// <summary>
-    /// Occurs when color changed from control changes or is raised.
+    /// Occurs when the selected color changes and includes the originating control.
     /// </summary>
     public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
     /// <summary>
-    /// Gets the selected color value.
+    /// Gets or sets the currently selected RGBA color.
     /// </summary>
     public ColorRgba SelectedColor
     {
@@ -40,7 +40,7 @@ public partial class ColorFieldView : ContentView
         propertyChanged: OnSelectedColorChanged);
 
     /// <summary>
-    /// Executes the color field view operation.
+    /// Initializes the saturation/value plane and positions the selection marker for the current color.
     /// </summary>
     public ColorFieldView()
     {

@@ -5,6 +5,7 @@
     xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Panels"
     xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
     xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
+    xmlns:enums="clr-namespace:ColorPicker.Maui.Enums;assembly=ColorPicker.Maui"
     x:Class="IKP.ThemeLibs.ColorPicker.Controls.ColorPickerView"
     x:Name="Root">
 
@@ -22,8 +23,23 @@
                     <Label x:Name="ModeTitleLabel" Text="ОДНОЦВЕТНЫЙ РЕЖИМ"
                            FontSize="13" FontAttributes="Bold"
                            Style="{StaticResource ColorPickerTextStyle}" />
-                    <Label x:Name="ModeDescriptionLabel" Text="Выберите цвет"
-                           Style="{StaticResource ColorPickerMutedTextStyle}" />
+                    <Label x:Name="ModeDescriptionLabel" Text="Выберите сплошной цвет"
+                           Style="{StaticResource ColorPickerMutedTextStyle}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding Mode, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:ColorPickerMode.Color}">
+                                <Setter Property="Text" Value="Выберите сплошной цвет" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding Mode, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:ColorPickerMode.Gradient}">
+                                <Setter Property="Text" Value="Настройте точки и геометрию градиента" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding Mode, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:ColorPickerMode.Palette}">
+                                <Setter Property="Text" Value="Соберите палитру по цветовому кругу" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </VerticalStackLayout>
                 <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto" ColumnSpacing="7"
                       VerticalOptions="Center">
@@ -44,86 +60,95 @@
                 <GraphicsView x:Name="GradientPreviewCanvas" HeightRequest="18" />
             </Border>
 
-            <Grid x:Name="ModeTabsGrid" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Grid x:Name="ModeTabsGrid" ColumnDefinitions="*,*,*" ColumnSpacing="6"
+                  IsVisible="{Binding ShowModeSelector, Source={x:Reference Root}}">
                 <Button x:Name="ColorModeButton" Text="Цвет"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.ColorMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
                         Clicked="OnColorModeClicked">
-                    <VisualStateManager.VisualStateGroups>
-                        <VisualStateGroupList>
-                            <VisualStateGroup x:Name="PickerModeStates">
-                                <VisualState x:Name="Normal">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="Transparent" />
-                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
-                                        <Setter Property="BorderColor" Value="Transparent" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Selected">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
-                                        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
-                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateGroupList>
-                    </VisualStateManager.VisualStateGroups>
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding Mode, Source={x:Reference Root}}"
+                                     Value="{x:Static enums:ColorPickerMode.Color}">
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                            <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                            <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                        </DataTrigger>
+                    </Button.Triggers>
                 </Button>
                 <Button x:Name="GradientModeButton" Grid.Column="1" Text="Градиент"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.GradientMode}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
                         Clicked="OnGradientModeClicked">
-                    <VisualStateManager.VisualStateGroups>
-                        <VisualStateGroupList>
-                            <VisualStateGroup x:Name="PickerModeStates">
-                                <VisualState x:Name="Normal">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="Transparent" />
-                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
-                                        <Setter Property="BorderColor" Value="Transparent" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Selected">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
-                                        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
-                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateGroupList>
-                    </VisualStateManager.VisualStateGroups>
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding Mode, Source={x:Reference Root}}"
+                                     Value="{x:Static enums:ColorPickerMode.Gradient}">
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                            <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                            <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                        </DataTrigger>
+                    </Button.Triggers>
                 </Button>
                 <Button x:Name="PaletteModeButton" Grid.Column="2" Text="Палитра"
                         ImageSource="{Binding Source={x:Static keys:ColorPickerImageKeys.Palette}, Converter={StaticResource ColorPickerImageSourceConverter}}"
                         Style="{StaticResource ColorPickerModeButtonStyle}"
                         Clicked="OnPaletteModeClicked">
-                    <VisualStateManager.VisualStateGroups>
-                        <VisualStateGroupList>
-                            <VisualStateGroup x:Name="PickerModeStates">
-                                <VisualState x:Name="Normal">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="Transparent" />
-                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
-                                        <Setter Property="BorderColor" Value="Transparent" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Selected">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
-                                        <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
-                                        <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateGroupList>
-                    </VisualStateManager.VisualStateGroups>
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding Mode, Source={x:Reference Root}}"
+                                     Value="{x:Static enums:ColorPickerMode.Palette}">
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.AccentSoftLight}, Dark={StaticResource ColorPicker.Colors.AccentSoftDark}}" />
+                            <Setter Property="TextColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                            <Setter Property="BorderColor" Value="{StaticResource ColorPicker.Colors.Accent}" />
+                        </DataTrigger>
+                    </Button.Triggers>
                 </Button>
             </Grid>
 
-            <controls:ColorPickerColorPanel x:Name="ColorPanel" />
-            <controls:ColorPickerGradientPanel x:Name="GradientPanel" IsVisible="False" />
-            <controls:ColorPickerPalettePanel x:Name="PalettePanel" IsVisible="False" />
+            <controls:ColorPickerColorPanel
+                x:Name="ColorPanel"
+                ShowChannelEntries="{Binding ShowChannelEntries, Source={x:Reference Root}}">
+                <controls:ColorPickerColorPanel.Triggers>
+                    <DataTrigger TargetType="controls:ColorPickerColorPanel"
+                                 Binding="{Binding Mode, Source={x:Reference Root}}"
+                                 Value="{x:Static enums:ColorPickerMode.Color}">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="controls:ColorPickerColorPanel"
+                                 Binding="{Binding Mode, Source={x:Reference Root}}"
+                                 Value="{x:Static enums:ColorPickerMode.Gradient}">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="controls:ColorPickerColorPanel"
+                                 Binding="{Binding Mode, Source={x:Reference Root}}"
+                                 Value="{x:Static enums:ColorPickerMode.Palette}">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </controls:ColorPickerColorPanel.Triggers>
+            </controls:ColorPickerColorPanel>
+            <controls:ColorPickerGradientPanel
+                x:Name="GradientPanel"
+                ShowChannelEntries="{Binding ShowChannelEntries, Source={x:Reference Root}}"
+                IsVisible="False">
+                <controls:ColorPickerGradientPanel.Triggers>
+                    <DataTrigger TargetType="controls:ColorPickerGradientPanel"
+                                 Binding="{Binding Mode, Source={x:Reference Root}}"
+                                 Value="{x:Static enums:ColorPickerMode.Gradient}">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                </controls:ColorPickerGradientPanel.Triggers>
+            </controls:ColorPickerGradientPanel>
+            <controls:ColorPickerPalettePanel
+                x:Name="PalettePanel"
+                IsVisible="False">
+                <controls:ColorPickerPalettePanel.Triggers>
+                    <DataTrigger TargetType="controls:ColorPickerPalettePanel"
+                                 Binding="{Binding Mode, Source={x:Reference Root}}"
+                                 Value="{x:Static enums:ColorPickerMode.Palette}">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                </controls:ColorPickerPalettePanel.Triggers>
+            </controls:ColorPickerPalettePanel>
     </VerticalStackLayout>
 </ContentView>

@@ -143,14 +143,8 @@ public partial class ColorPickerGradientPanel : ContentView
     /// <summary>
     /// Identifies the bindable property associated with ShowChannelEntries.
     /// </summary>
-    public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
-        nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerGradientPanel), true,
-        propertyChanged: (bindable, _, value) =>
-        {
-            ColorPickerGradientPanel control = (ColorPickerGradientPanel)bindable;
-
-            if (control.StopColorEditor is not null) control.StopColorEditor.ShowChannelEntries = (bool)value;
-        });
+    public static readonly BindableProperty ShowChannelEntriesProperty =
+        BindableProperty.Create(nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerGradientPanel), true);
 
     /// <summary>
     /// Gets the built-in designer gradients. These are presets, not user-saved items.
@@ -181,7 +175,6 @@ public partial class ColorPickerGradientPanel : ContentView
 
         AngleControl.ValueChanged += OnAngleChanged;
         GeometryControl.GradientChanged += OnGeometryChanged;
-        StopColorEditor.ShowChannelEntries = ShowChannelEntries;
         StopColorEditor.ColorChanged += OnStopColorChanged;
 
         UpdateRepeatReflectButtons();
@@ -287,7 +280,6 @@ public partial class ColorPickerGradientPanel : ContentView
         if (isUpdating || SelectedGradient.Type == type) return;
 
         CommitGradient(SelectedGradient with { Type = type });
-        UpdateGeometryVisibility(type);
         BuildGradientTypeChoices();
     }
 
@@ -396,8 +388,6 @@ public partial class ColorPickerGradientPanel : ContentView
             SetValue(SelectedGradientProperty, normalized);
 
             AngleControl.Value = normalized.AngleDegrees;
-
-            UpdateGeometryVisibility(normalized.Type);
 
             if (GeometryControl.IsVisible) GeometryControl.SetGradient(normalized);
             if (renderedGradientType != normalized.Type) BuildGradientTypeChoices();
@@ -557,20 +547,6 @@ public partial class ColorPickerGradientPanel : ContentView
         };
 
         SetGradient(gradient);
-    }
-
-    private void UpdateGeometryVisibility(GradientType type)
-    {
-        bool needsAngle = type is GradientType.Linear or GradientType.Conic or GradientType.Reflected or GradientType.Spiral;
-        bool needsCenter = type is GradientType.Radial or GradientType.Conic or GradientType.Diamond or GradientType.Spiral;
-        bool needsRadius = type is GradientType.Radial or GradientType.Diamond or GradientType.Spiral;
-
-        AngleControl.IsVisible = needsAngle;
-        GeometryControl.IsVisible = needsCenter;
-        GeometryControl.CanMoveCenter = needsCenter;
-        GeometryControl.CanAdjustRadius = needsRadius;
-        GeometryTitle.IsVisible = needsCenter;
-        GeometryTitle.Text = needsRadius ? "Перетаскивайте центр и радиус" : "Перетаскивайте центр";
     }
 
     private void OnAngleChanged(float angle)
@@ -858,32 +834,6 @@ public partial class ColorPickerGradientPanel : ContentView
     private void OnAddStopClicked(object? sender, EventArgs e) => AddStop();
 
     private void OnRemoveStopClicked(object? sender, EventArgs e) => RemoveSelectedStop();
-
-    private void OnDoubleTap(object? sender, TappedEventArgs e)
-    {
-        Point? point = e.GetPosition(GradientStopCanvas);
-
-        if (point is null || GradientStopCanvas.Width <= 0) return;
-
-        float trackWidth = GetGradientStopTrackWidth();
-        float position = GetGradientStopPosition(point.Value.X);
-        int nearest = stopEditor.FindNearest(position);
-
-        if (nearest < 0) return;
-
-        float pixelDistance = MathF.Abs(stopEditor.Stops[nearest].Offset - position) * trackWidth;
-
-        if (pixelDistance > 20f) return;
-
-        if (stopEditor.Count <= 2)
-        {
-            SelectStop(nearest);
-
-            return;
-        }
-
-        RemoveStopAt(nearest);
-    }
 
     private void OnSecondaryTap(object? sender, TappedEventArgs e)
     {

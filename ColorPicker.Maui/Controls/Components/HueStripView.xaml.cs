@@ -14,11 +14,11 @@ public partial class HueStripView : ContentView
     private bool isUpdating;
 
     /// <summary>
-    /// Occurs when color changed changes or is raised.
+    /// Occurs when the selected color changes through this control.
     /// </summary>
     public event Action<ColorRgba>? ColorChanged;
     /// <summary>
-    /// Occurs when color changed from control changes or is raised.
+    /// Occurs when the selected color changes and includes the originating control.
     /// </summary>
     public event Action<ColorRgba, BindableObject>? ColorChangedFromControl;
 
@@ -31,7 +31,7 @@ public partial class HueStripView : ContentView
         propertyChanged: OnSelectedColorChanged);
 
     /// <summary>
-    /// Gets the selected color value.
+    /// Gets or sets the currently selected RGBA color.
     /// </summary>
     public ColorRgba SelectedColor
     {
@@ -40,7 +40,7 @@ public partial class HueStripView : ContentView
     }
 
     /// <summary>
-    /// Executes the hue strip view operation.
+    /// Initializes the hue rail and aligns its marker with the currently selected color.
     /// </summary>
     public HueStripView()
     {

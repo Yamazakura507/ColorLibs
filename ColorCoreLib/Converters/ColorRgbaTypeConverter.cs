@@ -5,7 +5,7 @@ using System.Globalization;
 namespace ColorCoreLib.Converters
 {
     /// <summary>
-    /// Provides color rgba type converter functionality.
+    /// Converts hexadecimal color strings into <see cref="ColorRgba"/> values.
     /// </summary>
     public class ColorRgbaTypeConverter : TypeConverter
     {

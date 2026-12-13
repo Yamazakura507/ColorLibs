@@ -46,6 +46,8 @@
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ColorPicker.Colors.SecondaryTextLight}, Dark={StaticResource ColorPicker.Colors.SecondaryTextDark}}" />
         <Setter Property="BorderColor" Value="Transparent" />
     </Style>
     <Style x:Key="ColorPickerIconButtonStyle" TargetType="ImageButton">

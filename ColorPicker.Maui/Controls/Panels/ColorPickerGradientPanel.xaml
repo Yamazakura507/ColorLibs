@@ -3,12 +3,14 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Components"
+    xmlns:enums="clr-namespace:ColorCoreLib.Enums;assembly=ColorCoreLib"
     xmlns:panels="clr-namespace:IKP.ThemeLibs.ColorPicker.Controls.Panels"
     xmlns:models="clr-namespace:ColorPicker.Maui.Models.Gradients"
     xmlns:colors="clr-namespace:ColorPicker.Maui.Models.Colors"
     xmlns:resources="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources"
     xmlns:keys="clr-namespace:IKP.ThemeLibs.ColorPicker.Resources.ExtensionResources"
-    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Panels.ColorPickerGradientPanel">
+    x:Class="IKP.ThemeLibs.ColorPicker.Controls.Panels.ColorPickerGradientPanel"
+    x:Name="Root">
 
     <ContentView.Resources>
         <ResourceDictionary>
@@ -103,16 +105,99 @@
 
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <controls:AngleArcSlider x:Name="AngleControl" WidthRequest="96" HeightRequest="96"
-                                             IsVisible="False" />
+                                             IsVisible="False">
+                        <controls:AngleArcSlider.Triggers>
+                            <DataTrigger TargetType="controls:AngleArcSlider"
+                                         Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:GradientType.Linear}">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="controls:AngleArcSlider"
+                                         Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:GradientType.Conic}">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="controls:AngleArcSlider"
+                                         Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:GradientType.Reflected}">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="controls:AngleArcSlider"
+                                         Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                         Value="{x:Static enums:GradientType.Spiral}">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                        </controls:AngleArcSlider.Triggers>
+                    </controls:AngleArcSlider>
                     <VerticalStackLayout Grid.Column="1" Spacing="5">
                         <Label x:Name="GeometryTitle" Text="Геометрия градиента"
-                               Style="{StaticResource ColorPickerMutedTextStyle}" />
+                               IsVisible="False"
+                               Style="{StaticResource ColorPickerMutedTextStyle}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Radial}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="Text" Value="Перетаскивайте центр и радиус" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Conic}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="Text" Value="Перетаскивайте центр" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Diamond}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="Text" Value="Перетаскивайте центр и радиус" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Spiral}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="Text" Value="Перетаскивайте центр и радиус" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
                         <controls:GradientGeometryView x:Name="GeometryControl"
                                                        WidthRequest="180"
                                                        HeightRequest="180"
                                                        MaximumWidthRequest="180"
                                                        HorizontalOptions="Start"
-                                                       IsVisible="False" />
+                                                       IsVisible="False"
+                                                       CanMoveCenter="False"
+                                                       CanAdjustRadius="False">
+                            <controls:GradientGeometryView.Triggers>
+                                <DataTrigger TargetType="controls:GradientGeometryView"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Radial}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="CanMoveCenter" Value="True" />
+                                    <Setter Property="CanAdjustRadius" Value="True" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="controls:GradientGeometryView"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Conic}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="CanMoveCenter" Value="True" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="controls:GradientGeometryView"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Diamond}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="CanMoveCenter" Value="True" />
+                                    <Setter Property="CanAdjustRadius" Value="True" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="controls:GradientGeometryView"
+                                             Binding="{Binding SelectedGradient.Type, Source={x:Reference Root}}"
+                                             Value="{x:Static enums:GradientType.Spiral}">
+                                    <Setter Property="IsVisible" Value="True" />
+                                    <Setter Property="CanMoveCenter" Value="True" />
+                                    <Setter Property="CanAdjustRadius" Value="True" />
+                                </DataTrigger>
+                            </controls:GradientGeometryView.Triggers>
+                        </controls:GradientGeometryView>
                         <HorizontalStackLayout Spacing="5">
                             <ImageButton x:Name="RepeatButton" WidthRequest="34" HeightRequest="32"
                                          Padding="7" CornerRadius="8"
@@ -254,7 +339,10 @@
                                          SemanticProperties.Description="Готово"
                                          Clicked="OnCloseColorPopup" />
                         </Grid>
-                        <panels:ColorPickerColorPanel x:Name="StopColorEditor" ShowSavedColors="False" />
+                        <panels:ColorPickerColorPanel
+                            x:Name="StopColorEditor"
+                            ShowSavedColors="False"
+                            ShowChannelEntries="{Binding ShowChannelEntries, Source={x:Reference Root}}" />
                     </VerticalStackLayout>
                 </ScrollView>
             </Border>

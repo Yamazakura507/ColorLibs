@@ -54,7 +54,7 @@ public partial class ColorPickerView : ContentView
     }
 
     /// <summary>
-    /// Gets the show mode selector value.
+    /// Gets or sets whether the color, gradient, and palette mode selector is visible.
     /// </summary>
     public bool ShowModeSelector
     {
@@ -150,18 +150,14 @@ public partial class ColorPickerView : ContentView
     /// <summary>
     /// Identifies the bindable property associated with ShowModeSelector.
     /// </summary>
-    public static readonly BindableProperty ShowModeSelectorProperty = BindableProperty.Create(
-        nameof(ShowModeSelector), typeof(bool), typeof(ColorPickerView), true,
-        propertyChanged: (bindable, _, value) =>
-            ((ColorPickerView)bindable).ModeTabsGrid.IsVisible = (bool)value);
+    public static readonly BindableProperty ShowModeSelectorProperty =
+        BindableProperty.Create(nameof(ShowModeSelector), typeof(bool), typeof(ColorPickerView), true);
 
     /// <summary>
     /// Identifies the bindable property associated with ShowChannelEntries.
     /// </summary>
-    public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
-        nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerView), true,
-        propertyChanged: (bindable, _, _) =>
-            ((ColorPickerView)bindable).ApplyChannelEntryVisibility());
+    public static readonly BindableProperty ShowChannelEntriesProperty =
+        BindableProperty.Create(nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerView), true);
 
     /// <summary>
     /// Identifies the bindable property associated with HeaderTitle.
@@ -243,8 +239,6 @@ public partial class ColorPickerView : ContentView
         PalettePanel.PaletteChanged += OnPaletteChanged;
         PalettePanel.UseAsGradientRequested += OnPaletteUseAsGradient;
 
-        ApplyChannelEntryVisibility();
-
         using (SuppressSynchronization())
         {
             ColorPanel.SelectedColor = SelectedColor;
@@ -254,7 +248,7 @@ public partial class ColorPickerView : ContentView
             PalettePanel.SelectedColor = SelectedColor;
         }
 
-        UpdateModeVisuals();
+        UpdateHeaderTitle();
         UpdatePreviewImmediately();
     }
 
@@ -283,7 +277,7 @@ public partial class ColorPickerView : ContentView
     {
         ColorPickerView control = (ColorPickerView)bindable;
 
-        control.UpdateModeVisuals();
+        control.UpdateHeaderTitle();
         control.UpdatePreview();
     }
 
@@ -585,12 +579,6 @@ public partial class ColorPickerView : ContentView
         }
     }
 
-    private void ApplyChannelEntryVisibility()
-    {
-        if (ColorPanel is not null) ColorPanel.ShowChannelEntries = ShowChannelEntries;
-        if (GradientPanel is not null) GradientPanel.ShowChannelEntries = ShowChannelEntries;
-    }
-
     private void UpdateHeaderTitle()
     {
         if (ModeTitleLabel is null) return;
@@ -605,33 +593,6 @@ public partial class ColorPickerView : ContentView
             }
             : HeaderTitle!.Trim().ToUpperInvariant();
     }
-
-    private void UpdateModeVisuals()
-    {
-        bool colorMode = Mode == ColorPickerMode.Color;
-        bool gradientMode = Mode == ColorPickerMode.Gradient;
-        bool paletteMode = Mode == ColorPickerMode.Palette;
-
-        if (ColorPanel is not null) ColorPanel.IsVisible = colorMode;
-        if (GradientPanel is not null) GradientPanel.IsVisible = gradientMode;
-        if (PalettePanel is not null) PalettePanel.IsVisible = paletteMode;
-
-        UpdateHeaderTitle();
-
-        ModeDescriptionLabel.Text = Mode switch
-        {
-            ColorPickerMode.Color => "Выберите сплошной цвет",
-            ColorPickerMode.Gradient => "Настройте точки и геометрию градиента",
-            ColorPickerMode.Palette => "Соберите палитру по цветовому кругу",
-            _ => "Выберите цвет"
-        };
-
-        SetModeButtonState(ColorModeButton, colorMode);
-        SetModeButtonState(GradientModeButton, gradientMode);
-        SetModeButtonState(PaletteModeButton, paletteMode);
-    }
-
-    private static void SetModeButtonState(Button button, bool selected) => VisualStateManager.GoToState(button, selected ? "Selected" : "Normal");
 
     private void UpdatePreview() => previewController.Schedule(Mode, SelectedColor, SelectedGradient);
 

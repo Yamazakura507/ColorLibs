@@ -96,22 +96,14 @@ public partial class ColorPickerColorPanel : ContentView
     /// <summary>
     /// Identifies whether the saved-color section is visible.
     /// </summary>
-    public static readonly BindableProperty ShowSavedColorsProperty = BindableProperty.Create(
-        nameof(ShowSavedColors), typeof(bool), typeof(ColorPickerColorPanel), true,
-        propertyChanged: (bindable, _, value) =>
-        {
-            ColorPickerColorPanel control = (ColorPickerColorPanel)bindable;
-
-            if (control.SavedColorsSection is not null) control.SavedColorsSection.IsVisible = (bool)value;
-        });
+    public static readonly BindableProperty ShowSavedColorsProperty =
+        BindableProperty.Create(nameof(ShowSavedColors), typeof(bool), typeof(ColorPickerColorPanel), true);
 
     /// <summary>
     /// Identifies the bindable property associated with ShowChannelEntries.
     /// </summary>
-    public static readonly BindableProperty ShowChannelEntriesProperty = BindableProperty.Create(
-        nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerColorPanel), true,
-        propertyChanged: (bindable, _, _) =>
-            ((ColorPickerColorPanel)bindable).ApplyChannelEntryVisibility());
+    public static readonly BindableProperty ShowChannelEntriesProperty =
+        BindableProperty.Create(nameof(ShowChannelEntries), typeof(bool), typeof(ColorPickerColorPanel), true);
 
     /// <summary>
     /// Creates the color editor and hooks up the four channel controls.
@@ -133,17 +125,6 @@ public partial class ColorPickerColorPanel : ContentView
         UpdateControls(SelectedColor);
         BuildPalette();
         BuildPresetActions();
-        ApplyChannelEntryVisibility();
-    }
-
-    private void ApplyChannelEntryVisibility()
-    {
-        if (RedChannel is null) return;
-
-        RedChannel.ShowValueEntry = ShowChannelEntries;
-        GreenChannel.ShowValueEntry = ShowChannelEntries;
-        BlueChannel.ShowValueEntry = ShowChannelEntries;
-        AlphaChannel.ShowValueEntry = ShowChannelEntries;
     }
 
     private void BuildPresetActions()

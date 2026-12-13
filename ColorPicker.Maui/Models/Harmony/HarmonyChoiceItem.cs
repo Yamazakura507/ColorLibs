@@ -4,7 +4,7 @@ using ColorPicker.Maui.Models.Abstract;
 namespace ColorPicker.Maui.Models.Harmony
 {
     /// <summary>
-    /// Represents harmony choice item data used by the library.
+    /// Describes one selectable color-harmony mode and its visual state.
     /// </summary>
     public sealed class HarmonyChoiceItem : ObservablePickerItem
     {
@@ -30,7 +30,7 @@ namespace ColorPicker.Maui.Models.Harmony
         public ImageSource IconSource { get; }
 
         /// <summary>
-        /// Gets the background color value.
+        /// Gets or sets the background color of the harmony option.
         /// </summary>
         public Color BackgroundColor
         {
@@ -39,7 +39,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the border color value.
+        /// Gets or sets the border color of the harmony option.
         /// </summary>
         public Color BorderColor
         {
@@ -48,7 +48,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the border width value.
+        /// Gets or sets the border width of the harmony option.
         /// </summary>
         public double BorderWidth
         {
@@ -57,7 +57,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Executes the harmony choice item operation.
+        /// Initializes a harmony option with its identity, icon, and initial visual state.
         /// </summary>
         public HarmonyChoiceItem(
             string automationId,

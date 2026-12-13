@@ -5,7 +5,7 @@ using MauiColors = Microsoft.Maui.Graphics.Colors;
 namespace ColorPicker.Maui.Models.Harmony
 {
     /// <summary>
-    /// Represents harmony swatch item data used by the library.
+    /// Stores a color-harmony swatch and its bindable visual and accessibility properties.
     /// </summary>
     public sealed class HarmonySwatchItem : ObservablePickerItem
     {
@@ -17,7 +17,7 @@ namespace ColorPicker.Maui.Models.Harmony
         private string description = string.Empty;
 
         /// <summary>
-        /// Gets the color value.
+        /// Gets or sets the RGBA color represented by the swatch.
         /// </summary>
         public ColorRgba Color
         {
@@ -26,7 +26,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the background color value.
+        /// Gets or sets the swatch background color.
         /// </summary>
         public Color BackgroundColor
         {
@@ -35,7 +35,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the border color value.
+        /// Gets or sets the swatch border color.
         /// </summary>
         public Color BorderColor
         {
@@ -44,7 +44,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the border width value.
+        /// Gets or sets the width of the swatch border.
         /// </summary>
         public double BorderWidth
         {
@@ -53,7 +53,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the automation id value.
+        /// Gets or sets the automation identifier assigned to the swatch.
         /// </summary>
         public string AutomationId
         {
@@ -62,7 +62,7 @@ namespace ColorPicker.Maui.Models.Harmony
         }
 
         /// <summary>
-        /// Gets the description value.
+        /// Gets or sets the accessible description of the swatch.
         /// </summary>
         public string Description
         {

@@ -71,14 +71,8 @@ public partial class ColorChannelSlider : ContentView
     /// <summary>
     /// Identifies the bindable property associated with ShowValueEntry.
     /// </summary>
-    public static readonly BindableProperty ShowValueEntryProperty = BindableProperty.Create(
-        nameof(ShowValueEntry), typeof(bool), typeof(ColorChannelSlider), true,
-        propertyChanged: (bindable, _, value) =>
-        {
-            ColorChannelSlider control = (ColorChannelSlider)bindable;
-
-            if (control.ValueEntryHost is not null) control.ValueEntryHost.IsVisible = (bool)value;
-        });
+    public static readonly BindableProperty ShowValueEntryProperty =
+        BindableProperty.Create(nameof(ShowValueEntry), typeof(bool), typeof(ColorChannelSlider), true);
 
     /// <summary>
     /// Initializes the channel slider and its drawable.
@@ -92,13 +86,7 @@ public partial class ColorChannelSlider : ContentView
         UpdateControl();
     }
 
-    private static void OnChannelChanged(BindableObject bindable, object oldValue, object newValue)
-    {
-        ColorChannelSlider control = (ColorChannelSlider)bindable;
-        control.ChannelLabel.Text = ChannelCaption((ColorChannelKind)newValue);
-
-        control.UpdateControl();
-    }
+    private static void OnChannelChanged(BindableObject bindable, object oldValue, object newValue) => ((ColorChannelSlider)bindable).UpdateControl();
 
     private static void OnSelectedColorChanged(BindableObject bindable, object oldValue, object newValue)
     {
@@ -106,15 +94,6 @@ public partial class ColorChannelSlider : ContentView
 
         if (!control.isUpdating && newValue is ColorRgba) control.UpdateControl();
     }
-
-    private static string ChannelCaption(ColorChannelKind channel) => channel switch
-    {
-        ColorChannelKind.Red => "R",
-        ColorChannelKind.Green => "G",
-        ColorChannelKind.Blue => "B",
-        ColorChannelKind.Alpha => "A",
-        _ => "?"
-    };
 
     private static byte ToByte(float value) => (byte)Math.Clamp(MathF.Round(value * 255f), 0, 255);
 
@@ -132,7 +111,6 @@ public partial class ColorChannelSlider : ContentView
         if (TrackCanvas is null) return;
 
         isUpdating = true;
-        ChannelLabel.Text = ChannelCaption(Channel);
         string valueText = ToByte(ReadChannel()).ToString();
 
         if (ValueEntry.Text != valueText) ValueEntry.Text = valueText;
