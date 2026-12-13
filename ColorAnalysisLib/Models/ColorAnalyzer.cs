@@ -32,6 +32,14 @@ public sealed class ColorAnalyzer : IDisposable
     /// <summary>
     /// Creates an analyzer with optional custom FFmpeg and HTTP services.
     /// </summary>
+    /// <remarks>
+    /// The default HTTP client enforces public-endpoint resolution and validates every redirect.
+    /// When injecting a custom <see cref="HttpClient"/>, configure its handler with automatic
+    /// redirects disabled; the downloader validates each redirect itself and cannot override
+    /// automatic redirects performed inside a caller-owned handler. A custom handler also bypasses
+    /// the default handler's DNS-to-socket IP pinning; use one only for trusted URLs or when it
+    /// independently enforces the same public-endpoint and DNS-rebinding policy.
+    /// </remarks>
     public ColorAnalyzer(FfmpegMediaDecoder? mediaDecoder = null, HttpClient? httpClient = null)
     {
         this.mediaDecoder = mediaDecoder ?? new FfmpegMediaDecoder();
@@ -44,7 +52,7 @@ public sealed class ColorAnalyzer : IDisposable
     public FfmpegMediaDecoder MediaDecoder => mediaDecoder;
 
     /// <summary>
-    /// Releases the internally-created HttpClient. A client supplied by the caller remains caller-owned.
+    /// Releases analyzer-local download state. The shared default client and any caller-supplied client remain externally owned.
     /// </summary>
     public void Dispose() => remoteMediaDownloader.Dispose();
 

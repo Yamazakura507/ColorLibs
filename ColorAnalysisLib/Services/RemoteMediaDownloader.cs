@@ -58,9 +58,6 @@ internal sealed class RemoteMediaDownloader : IDisposable
 
                 EnsureHttpScheme(finalUri, nameof(url));
 
-                if (!finalUri.Equals(requestUri) && response.RequestMessage is not null)
-                    throw new InvalidDataException("Переданный HttpClient самостоятельно обработал перенаправление. Для безопасной загрузки отключите автоматические перенаправления.");
-
                 if (response.Content.Headers.ContentLength is long contentLength && contentLength > MaximumMediaBytes) throw CreateSizeLimitException();
 
                 string contentType = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant() ?? string.Empty;
@@ -94,7 +91,19 @@ internal sealed class RemoteMediaDownloader : IDisposable
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);
 
-            if (!IsRedirect(response.StatusCode)) return response;
+            if (!IsRedirect(response.StatusCode))
+            {
+                Uri responseUri = response.RequestMessage?.RequestUri ?? currentUri;
+
+                if (!responseUri.Equals(currentUri))
+                {
+                    response.Dispose();
+
+                    throw new InvalidDataException("Переданный HttpClient самостоятельно обработал перенаправление. Для безопасной загрузки отключите автоматические перенаправления.");
+                }
+
+                return response;
+            }
 
             Uri? location = response.Headers.Location;
 
@@ -236,7 +245,7 @@ internal sealed class RemoteMediaDownloader : IDisposable
                 (0x7F000000, 8),  // Loopback
                 (0xA9FE0000, 16), // Link-local, including cloud metadata endpoints
                 (0xAC100000, 12), // Private
-                (0xC0000000, 24), // IETF protocol assignments
+                (0xC0000000, 24), // IETF protocol assignments and reserved special-use range
                 (0xC0000200, 24), // Documentation
                 (0xC0586300, 24), // Deprecated 6to4 relay anycast
                 (0xC0A80000, 16), // Private
@@ -265,11 +274,13 @@ internal sealed class RemoteMediaDownloader : IDisposable
             address.IsIPv6SiteLocal ||
             address.IsIPv6Multicast) return false;
 
-        // Accept global-unicast 2000::/3 only. Explicitly exclude documentation,
-        // Teredo and 6to4 transition ranges, which can embed non-public IPv4 targets.
+        // Accept global-unicast 2000::/3 only. Exclude special-purpose,
+        // benchmarking, documentation and transition ranges.
         if ((bytes[0] & 0xE0) != 0x20) return false;
 
         if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00) return false; // Teredo 2001:0000::/32
+        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x02 && bytes[4] == 0x00 && bytes[5] == 0x00) return false; // Benchmarking 2001:0002::/48
+        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && (bytes[3] & 0xF0) is 0x10 or 0x20) return false; // ORCHID 2001:0010::/28 and ORCHIDv2 2001:0020::/28
         if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0D && bytes[3] == 0xB8) return false; // Documentation 2001:db8::/32
         if (bytes[0] == 0x20 && bytes[1] == 0x02) return false; // 6to4 2002::/16
 

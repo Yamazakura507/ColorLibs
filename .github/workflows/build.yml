@@ -1,0 +1,68 @@
+name: Build ColorLibs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout ColorLibs
+        uses: actions/checkout@v4
+        with:
+          path: BaseClientLibs/ThemeLibs/ColorLibs
+
+      - name: Checkout ResourcesLib dependency
+        uses: actions/checkout@v4
+        with:
+          repository: Yamazakura507/ResourcesLib
+          ref: main
+          path: BaseClientLibs/LocalDataWorkLibs/ResourcesLib
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI workload
+        run: dotnet workload install maui
+
+      - name: Build platform-independent color core
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build ColorCoreLib/ColorCoreLib.csproj --configuration Release --framework net10.0
+
+      - name: Build hardware capabilities (CPU)
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build HardwareCapabilitiesLib/HardwareCapabilitiesLib.csproj --configuration Release --framework net10.0
+
+      - name: Build hardware capabilities (Windows GPU)
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build HardwareCapabilitiesLib/HardwareCapabilitiesLib.csproj --configuration Release --framework net10.0-windows10.0.19041.0
+
+      - name: Build image/media analysis
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build ColorAnalysisLib/ColorAnalysisLib.csproj --configuration Release --framework net10.0
+
+      - name: Build image/media analysis (Android)
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build ColorAnalysisLib/ColorAnalysisLib.csproj --configuration Release --framework net10.0-android
+
+      - name: Build image/media analysis (Windows)
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build ColorAnalysisLib/ColorAnalysisLib.csproj --configuration Release --framework net10.0-windows10.0.19041.0
+
+      - name: Build ColorPicker.Maui (Windows)
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build ColorPicker.Maui/ColorPicker.Maui.csproj --configuration Release --framework net10.0-windows10.0.19041.0
+
+      - name: Build ColorPicker.Maui (Android)
+        working-directory: BaseClientLibs/ThemeLibs/ColorLibs
+        run: dotnet build ColorPicker.Maui/ColorPicker.Maui.csproj --configuration Release --framework net10.0-android
+
